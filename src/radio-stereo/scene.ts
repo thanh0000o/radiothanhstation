@@ -655,7 +655,9 @@ export const createStereoScene = async (
     raf = 0;
     if (!running || !visible) return;
     const busy = Boolean(drag) || now - lastInteract < 1500;
-    if (!busy && now - lastDraw < 1000 / 30 - 2) {
+    // 30 fps while music plays (the meters move), 15 fps when it's quiet and nobody touches it
+    const idleFps = controller.state.playing ? 30 : 15;
+    if (!busy && now - lastDraw < 1000 / idleFps - 2) {
       raf = requestAnimationFrame(tick);
       return;
     }

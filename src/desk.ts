@@ -114,10 +114,32 @@ const setTicker = (n: Now) => {
   const half = text.repeat(copies);
   tickerA.textContent = half;
   tickerB.textContent = half;
-  const track = tickerA.parentElement as HTMLElement;
-  track.style.animationDuration = `${Math.max(12, (one * copies) / 55)}s`;
+  tickerHalf = Math.round(tickerA.getBoundingClientRect().width);
 };
 addEventListener('resize', () => { tickerText = ''; });
+
+// The ticker moves a whole number of pixels every screen refresh, so the pixel font never
+// lands between pixels (that uneven 1px/0px stepping is what looks like stutter).
+const tickerTrack = tickerA.parentElement as HTMLElement;
+tickerTrack.style.animation = 'none';
+let tickerHalf = 0;
+let tickerX = 0;
+let lastFrame = 0;
+let frameMs = 1000 / 60;
+const scrollTicker = (now: number) => {
+  if (lastFrame) frameMs = frameMs * 0.95 + Math.min(50, now - lastFrame) * 0.05;
+  lastFrame = now;
+  if (!reduceMotion && tickerHalf > 0) {
+    // about 60 px per second, rounded to whole pixels per frame (1 px at 60 Hz, 1 px at 120 Hz is 120 px/s, so use the frame time)
+    const step = Math.max(1, Math.round((60 * frameMs) / 1000));
+    tickerX -= step;
+    if (tickerX <= -tickerHalf) tickerX += tickerHalf;
+    tickerTrack.style.transform = `translate3d(${tickerX}px, 0, 0)`;
+  }
+  requestAnimationFrame(scrollTicker);
+};
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+requestAnimationFrame(scrollTicker);
 
 /* ---------- CONTROLS.EXE, LISTENERS.EXE and the tray ---------- */
 const nowTitle = $('now-title');
