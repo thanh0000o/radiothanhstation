@@ -19,6 +19,8 @@ type Options = {
   color: string;
   reducedMotion: boolean;
   onHover?: (name: string | null) => void;
+  /** Page colour behind the hi-fi, for example '#000' on the radio desktop. */
+  background?: string;
 };
 
 export type StereoScene = {
@@ -109,6 +111,7 @@ export const createStereoScene = async (
   container.appendChild(canvas);
   const finePointer = window.matchMedia('(pointer: fine)').matches;
   const lens = new LensPass(finePointer ? 4 : 2);
+  if (options.background) lens.setPage(options.background);
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);

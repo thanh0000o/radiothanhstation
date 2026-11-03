@@ -1,0 +1,379 @@
+/* radio thanh desktop: same look as the original thanhlambeets.com
+   (pixel fonts, black desktop, Windows 98 windows, CRT scan lines) */
+
+@font-face { font-family: 'PixelOperatorMono'; src: url('/fonts/PixelOperatorMono.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'PixelOperatorMono8'; src: url('/fonts/PixelOperatorMono8.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'PixelOperatorMono8'; src: url('/fonts/PixelOperatorMono8-Bold.ttf') format('truetype'); font-weight: bold; font-display: swap; }
+
+:root {
+  --pixel: 'PixelOperatorMono8', monospace;
+  --mono: 'PixelOperatorMono', monospace;
+  --green: #39ff14;
+  --green-dim: #1f8f0c;
+  --glow: #39ff14;
+  --silver: #c0c0c0;
+  --silver-dark: #808080;
+  --navy: #000080;
+  --blue: #1084d0;
+  --cream: #f4f1e4;
+  --gutter: 16px;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body.desk {
+  background: #000;
+  color: #e8e8e8;
+  font-family: var(--mono);
+  font-size: 13px;
+  -webkit-font-smoothing: none;
+  overflow: hidden;
+}
+button, input { font: inherit; color: inherit; }
+
+.desk-bg {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse at center, #1a1a2e 0%, #0a0a0a 62%, #000 100%);
+  opacity: 0.55;
+}
+
+/* ---------- top ticker ---------- */
+.ticker {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 30;
+  height: 22px;
+  overflow: hidden;
+  background: #000;
+  border-bottom: 1px solid #0d3d06;
+  font-family: var(--pixel);
+  font-size: 11px;
+  line-height: 22px;
+  letter-spacing: 0.08em;
+  color: var(--green);
+  text-shadow: 0 0 6px var(--glow);
+  white-space: nowrap;
+}
+.ticker-track { display: inline-flex; animation: ticker 48s linear infinite; }
+.ticker-track span { padding-right: 2ch; }
+@keyframes ticker { to { transform: translateX(-50%); } }
+
+/* ---------- desktop + windows ---------- */
+.desktop {
+  position: fixed;
+  top: 22px; left: 0; right: 0; bottom: 30px;
+  z-index: 10;
+}
+
+.win {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  background: var(--silver);
+  color: #000;
+  border-top: 2px solid #fff;
+  border-left: 2px solid #fff;
+  border-right: 2px solid var(--silver-dark);
+  border-bottom: 2px solid var(--silver-dark);
+  box-shadow: 1px 1px 0 #000, 6px 8px 28px rgba(0, 0, 0, 0.6);
+}
+.win[hidden] { display: none; }
+.win.is-front { z-index: 5; }
+
+.win-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 20px;
+  margin: 2px;
+  padding: 0 2px 0 4px;
+  background: linear-gradient(90deg, var(--navy), var(--blue));
+  color: #fff;
+  font-family: var(--pixel);
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 0.06em;
+  user-select: none;
+  cursor: move;
+  touch-action: none;
+}
+.win:not(.is-front) .win-title { background: linear-gradient(90deg, #7b7b7b, #b5b5b5); }
+.win-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.win-btns { display: flex; gap: 2px; }
+.win-btn, .w95 {
+  appearance: none;
+  background: var(--silver);
+  color: #000;
+  border-top: 1px solid #fff;
+  border-left: 1px solid #fff;
+  border-right: 1px solid #000;
+  border-bottom: 1px solid #000;
+  box-shadow: inset -1px -1px 0 var(--silver-dark);
+  padding: 0;
+  cursor: pointer;
+}
+.win-btn { width: 16px; height: 14px; font-family: var(--pixel); font-size: 9px; line-height: 10px; }
+.w95:active, .win-btn:active, .w95[aria-pressed='true'] {
+  border-top-color: #000; border-left-color: #000; border-right-color: #fff; border-bottom-color: #fff;
+  box-shadow: inset 1px 1px 0 var(--silver-dark);
+}
+.w95:disabled { color: var(--silver-dark); text-shadow: 1px 1px 0 #fff; cursor: default; }
+.w95:focus-visible, .win-btn:focus-visible, .win-tabs button:focus-visible { outline: 1px dotted #000; outline-offset: -4px; }
+
+/* little pixel icons in the title bars */
+.win-icon { width: 12px; height: 12px; flex: none; image-rendering: pixelated; }
+.win-icon-radio { background: conic-gradient(var(--green) 0 25%, #000 0 50%, var(--green) 0 75%, #000 0) 0 0 / 6px 6px; border: 1px solid #fff; }
+.win-icon-list { background: repeating-linear-gradient(#fff 0 2px, transparent 2px 4px); border: 1px solid #fff; }
+.win-icon-chat { background: #fff; border-radius: 50% 50% 50% 0; }
+
+/* Dreamweaver style tabs */
+.win-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 4px 4px 0;
+  border-bottom: 1px solid #fff;
+  font-family: var(--pixel);
+  font-size: 10px;
+}
+.win-tabs button {
+  appearance: none;
+  padding: 3px 10px 2px;
+  background: #b0b0b0;
+  border-top: 1px solid #fff;
+  border-left: 1px solid #fff;
+  border-right: 1px solid #000;
+  border-bottom: 0;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+.win-tabs button[aria-pressed='true'] { background: var(--silver); padding-bottom: 4px; margin-bottom: -1px; font-weight: bold; }
+.win-tabs-fill { margin-left: auto; padding: 0 4px 3px; color: #505050; letter-spacing: 0.1em; text-transform: uppercase; }
+
+.win-menu { display: flex; gap: 14px; padding: 2px 8px; font-size: 12px; }
+.win-menu span::first-letter { text-decoration: underline; }
+
+.win-status {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 2px;
+  padding: 2px 6px;
+  border-top: 1px solid var(--silver-dark);
+  border-left: 1px solid var(--silver-dark);
+  border-right: 1px solid #fff;
+  border-bottom: 1px solid #fff;
+  font-size: 11px;
+  color: #303030;
+}
+
+/* ---------- RADIO_THANH.EXE ---------- */
+.win-radio { width: min(820px, 58vw); }
+.radio-screen {
+  position: relative;
+  height: clamp(300px, 52vh, 560px);
+  margin: 4px;
+  background: #000;
+  border-top: 2px solid var(--silver-dark);
+  border-left: 2px solid var(--silver-dark);
+  border-right: 2px solid #fff;
+  border-bottom: 2px solid #fff;
+  overflow: hidden;
+}
+.radio-stage { position: absolute; inset: 0; user-select: none; -webkit-user-select: none; }
+.stereo-canvas { display: block; width: 100%; height: 100%; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.radio-note {
+  position: absolute; inset: 0; margin: 0;
+  display: grid; place-items: center;
+  color: var(--green); font-family: var(--pixel); font-size: 11px; letter-spacing: 0.1em;
+  text-shadow: 0 0 6px var(--glow);
+}
+.radio-hover {
+  position: absolute; right: 8px; bottom: 6px; margin: 0;
+  color: var(--green); font-family: var(--pixel); font-size: 10px; letter-spacing: 0.08em;
+  text-shadow: 0 0 6px var(--glow); pointer-events: none;
+}
+.win-scan {
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(to bottom, transparent 50%, rgba(0, 0, 0, 0.18) 50%) 0 0 / 100% 4px;
+  animation: win-scan 12s linear infinite;
+}
+@keyframes win-scan { to { background-position: 0 200px; } }
+
+.lcd {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  margin: 0 4px 4px;
+  padding: 6px 10px;
+  background: #050805;
+  border-top: 2px solid var(--silver-dark);
+  border-left: 2px solid var(--silver-dark);
+  border-right: 2px solid #fff;
+  border-bottom: 2px solid #fff;
+  color: var(--green);
+  text-shadow: 0 0 6px var(--glow);
+}
+.lcd-time { font-family: var(--pixel); font-size: 26px; letter-spacing: 0.04em; min-width: 5ch; }
+.lcd-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 13px; }
+.lcd-tag { font-family: var(--pixel); font-size: 9px; letter-spacing: 0.14em; color: #9dff8a; }
+.lcd-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lcd-controls { display: flex; align-items: center; gap: 4px; text-shadow: none; }
+.lcd-controls .w95 { width: 28px; height: 22px; font-family: var(--pixel); font-size: 10px; }
+.lcd-vol { display: flex; align-items: center; gap: 6px; margin-left: 8px; font-family: var(--pixel); font-size: 9px; color: var(--green); }
+.lcd-vol input { width: 84px; accent-color: var(--green); }
+
+.radio-error { margin: 0 6px 4px; color: #b00000; font-size: 12px; }
+.radio-error:empty { display: none; }
+
+/* ---------- PLAYLIST.M3U ---------- */
+.win-playlist { width: 300px; }
+.playlist {
+  margin: 4px;
+  padding: 6px 0;
+  background: #000;
+  border-top: 2px solid var(--silver-dark);
+  border-left: 2px solid var(--silver-dark);
+  border-right: 2px solid #fff;
+  border-bottom: 2px solid #fff;
+  color: var(--green);
+  max-height: 300px;
+  overflow-y: auto;
+}
+.playlist-head { margin: 0 8px 4px; font-family: var(--pixel); font-size: 9px; letter-spacing: 0.14em; color: var(--green-dim); }
+.playlist-list { list-style: none; margin: 0; padding: 0; }
+.playlist-list button {
+  appearance: none; display: flex; gap: 8px; width: 100%;
+  padding: 1px 8px; border: 0; background: none; text-align: left; cursor: pointer;
+  color: var(--green); font-size: 13px;
+}
+.playlist-list button:hover { background: #0a2a05; }
+.playlist-list button[aria-current='true'] { background: var(--navy); color: #fff; }
+.playlist-list .n { width: 2ch; text-align: right; opacity: 0.7; }
+.playlist-list .t { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- CHAT.EXE ---------- */
+.win-chat { width: 300px; }
+.chat-log {
+  margin: 0 4px;
+  padding: 6px 8px;
+  height: 260px;
+  overflow-y: auto;
+  background: var(--cream);
+  border-top: 2px solid var(--silver-dark);
+  border-left: 2px solid var(--silver-dark);
+  border-right: 2px solid #fff;
+  border-bottom: 2px solid #fff;
+  font-size: 13px;
+  line-height: 1.3;
+}
+.chat-log p { margin: 0 0 6px; }
+.chat-log time { color: #7a7a7a; }
+.chat-log b { color: #b0127a; }
+.chat-form { display: flex; align-items: center; gap: 6px; padding: 6px 4px 2px; font-size: 12px; }
+.chat-form input {
+  flex: 1; min-width: 0; padding: 2px 4px; background: #fff;
+  border-top: 2px solid var(--silver-dark); border-left: 2px solid var(--silver-dark);
+  border-right: 2px solid #fff; border-bottom: 2px solid #fff;
+}
+.chat-form input:disabled { background: #e8e8e8; }
+.chat-form .w95 { padding: 2px 10px; }
+
+/* ---------- footer + taskbar ---------- */
+.desk-foot {
+  position: fixed;
+  left: 0; right: 0; bottom: 38px;
+  z-index: 5;
+  margin: 0;
+  padding: 0 var(--gutter);
+  text-align: center;
+  font-family: var(--pixel);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.4);
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+}
+.desk-foot a { color: #6699ff; }
+
+.taskbar {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 2px 4px;
+  background: var(--silver);
+  border-top: 2px solid #fff;
+  color: #000;
+  font-size: 12px;
+}
+.task-start, .task-tabs button {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 22px; padding: 0 8px;
+  background: var(--silver); color: #000; text-decoration: none;
+  border-top: 1px solid #fff; border-left: 1px solid #fff;
+  border-right: 1px solid #000; border-bottom: 1px solid #000;
+  box-shadow: inset -1px -1px 0 var(--silver-dark);
+}
+.task-start { font-family: var(--pixel); font-size: 10px; font-weight: bold; letter-spacing: 0.04em; }
+.task-start:active { border-color: #000 #fff #fff #000; }
+.task-logo { width: 12px; height: 12px; background: var(--green); box-shadow: 0 0 6px var(--glow); }
+.task-tabs { display: flex; gap: 3px; min-width: 0; overflow: hidden; }
+.task-tabs button { appearance: none; cursor: pointer; min-width: 0; max-width: 160px; font-size: 12px; }
+.task-tabs button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task-tabs button[aria-pressed='true'] {
+  border-color: #000 #fff #fff #000; box-shadow: inset 1px 1px 0 var(--silver-dark);
+  background: repeating-conic-gradient(#c0c0c0 0 25%, #dcdcdc 0 50%) 0 0 / 2px 2px;
+  font-weight: bold;
+}
+.task-clock {
+  margin-left: auto; padding: 0 10px; height: 22px; display: inline-flex; align-items: center;
+  border-top: 1px solid var(--silver-dark); border-left: 1px solid var(--silver-dark);
+  border-right: 1px solid #fff; border-bottom: 1px solid #fff;
+}
+
+/* ---------- CRT overlay (from the original site) ---------- */
+.scanlines {
+  position: fixed; inset: 0; z-index: 50; pointer-events: none;
+  background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0) 50%, rgba(0,0,0,0.2) 50%, rgba(0,0,0,0.2));
+  background-size: 100% 4px;
+  animation: crt-scroll 10s linear infinite;
+}
+.crt-flicker {
+  position: fixed; inset: 0; z-index: 50; pointer-events: none;
+  background: rgba(18, 16, 16, 0.1);
+  opacity: 0;
+  animation: crt-flicker 0.15s infinite;
+}
+@keyframes crt-scroll { to { background-position: 0 100%; } }
+@keyframes crt-flicker { 0% { opacity: 0.02; } 25% { opacity: 0.05; } 50% { opacity: 0.01; } 75% { opacity: 0.04; } 100% { opacity: 0.02; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track, .scanlines, .crt-flicker, .win-scan { animation: none; }
+}
+
+/* ---------- small screens: windows stack and the page scrolls ---------- */
+@media (max-width: 959px) {
+  body.desk { overflow: auto; }
+  .desktop {
+    position: relative;
+    top: auto; bottom: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 34px 8px 96px;
+  }
+  .win { position: relative; left: auto !important; top: auto !important; width: 100% !important; }
+  .win-title { cursor: default; }
+  .radio-screen { height: 58vw; min-height: 260px; }
+  .lcd { grid-template-columns: auto 1fr; }
+  .lcd-controls { grid-column: 1 / -1; }
+  .desk-foot { position: static; padding: 0 var(--gutter) 46px; }
+  .desk-bg { position: fixed; }
+  .win-tabs-fill { display: none; }
+  .chat-log { height: 200px; }
+}

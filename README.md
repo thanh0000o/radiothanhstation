@@ -6,7 +6,7 @@ Every button works. The record spins and the tonearm follows the track, the equa
 
 ## Coming soon and the pin
 
-Until the radio launches, `/` shows a small "coming soon" page (`index.html`, `src/soon.ts`). The stereo itself lives at `/station` (`station.html`) behind a pin (`src/gate.ts`). The pin is read from the `VITE_RADIO_PIN` environment variable at build time, so set it in Vercel and not in the code. In `npm run dev` without a pin the stereo opens straight away. The pin only keeps casual visitors out; anyone who digs through the page code can still find the stereo.
+Until the radio launches, `/` is the radio desktop in the style of the original thanhlambeets.com (`index.html`, `src/desk.ts`, `src/desk.css`): a ticker on top, the stereo in a RADIO_THANH.EXE window, a playlist, a chat that opens at launch and a taskbar. The stereo itself lives at `/station` (`station.html`) behind a pin (`src/gate.ts`). The pin is read from the `VITE_RADIO_PIN` environment variable at build time, so set it in Vercel and not in the code. In `npm run dev` without a pin the stereo opens straight away. The pin only keeps casual visitors out; anyone who digs through the page code can still find the stereo.
 
 ## Run it
 

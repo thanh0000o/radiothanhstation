@@ -3,28 +3,109 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="description" content="radio thanh, coming soon." />
+    <meta name="description" content="radio thanh, a radio from Brussels. Coming soon." />
     <meta name="theme-color" content="#000000" />
     <title>radio thanh · coming soon</title>
   </head>
-  <body class="dark">
-    <main class="soon">
-      <header class="radio-top">
-        <span>{radio thanh}</span>
-        <a href="https://thanhlambeetstwee.com" rel="noopener">{thanh lambeets}</a>
-      </header>
+  <body class="desk">
+    <div class="desk-bg" aria-hidden="true"></div>
 
-      <section class="soon-center">
-        <p class="soon-dot" aria-hidden="true"></p>
-        <h1 class="soon-title">radio thanh</h1>
-        <p class="mute">coming soon</p>
+    <div class="ticker" role="marquee" aria-label="Now playing">
+      <div class="ticker-track"><span id="ticker-a"></span><span id="ticker-b" aria-hidden="true"></span></div>
+    </div>
+
+    <main class="desktop" id="desktop">
+      <!-- the stereo -->
+      <section class="win win-radio" id="w-radio" data-task="RADIO_THANH.EXE" aria-label="Radio">
+        <header class="win-title">
+          <span class="win-icon win-icon-radio" aria-hidden="true"></span>
+          <span class="win-name">RADIO_THANH.EXE</span>
+          <span class="win-btns">
+            <button type="button" class="win-btn" data-min aria-label="Minimise">_</button>
+            <button type="button" class="win-btn" data-min aria-label="Close">x</button>
+          </span>
+        </header>
+        <nav class="win-tabs" role="group" aria-label="Source">
+          <button type="button" data-source="phono">PHONO</button>
+          <button type="button" data-source="tuner">TUNER</button>
+          <button type="button" data-source="cd">CD</button>
+          <button type="button" data-source="tape">TAPE</button>
+          <span class="win-tabs-fill">coming soon</span>
+        </nav>
+        <div class="radio-screen">
+          <div class="radio-stage" id="stage">
+            <p class="radio-note" id="note">warming up the stereo...</p>
+          </div>
+          <p class="radio-hover" id="hover" aria-hidden="true"></p>
+          <div class="win-scan" aria-hidden="true"></div>
+        </div>
+        <footer class="lcd">
+          <div class="lcd-time" id="lcd-time">0:00</div>
+          <div class="lcd-info">
+            <span class="lcd-tag" id="lcd-state">STANDBY</span>
+            <span class="lcd-title" id="now-title"></span>
+          </div>
+          <div class="lcd-controls" role="group" aria-label="Playback">
+            <button type="button" class="w95" data-action="prev" aria-label="Previous">|&lt;</button>
+            <button type="button" class="w95" data-action="toggle" id="play" aria-label="Play">&#9654;</button>
+            <button type="button" class="w95" data-action="next" aria-label="Next">&gt;|</button>
+            <label class="lcd-vol"><span>VOL</span><input type="range" min="0" max="1" step="0.01" id="volume" /></label>
+          </div>
+        </footer>
+        <p class="radio-error" role="alert" id="error"></p>
       </section>
 
-      <footer class="soon-foot mute">
-        <span>&copy; 2000-2026</span>
-        <a href="https://thanhlambeetstwee.com" rel="noopener">{portfolio}</a>
-      </footer>
+      <!-- the playlist -->
+      <section class="win win-playlist" id="w-playlist" data-task="PLAYLIST.M3U" aria-label="Playlist">
+        <header class="win-title">
+          <span class="win-icon win-icon-list" aria-hidden="true"></span>
+          <span class="win-name">PLAYLIST.M3U</span>
+          <span class="win-btns">
+            <button type="button" class="win-btn" data-min aria-label="Minimise">_</button>
+            <button type="button" class="win-btn" data-min aria-label="Close">x</button>
+          </span>
+        </header>
+        <div class="playlist">
+          <p class="playlist-head">THE LOST TAPES</p>
+          <ol class="playlist-list" id="playlist"></ol>
+        </div>
+        <footer class="win-status"><span>test tapes until launch</span><span id="track-count"></span></footer>
+      </section>
+
+      <!-- the chat -->
+      <section class="win win-chat" id="w-chat" data-task="CHAT.EXE" aria-label="Chat">
+        <header class="win-title">
+          <span class="win-icon win-icon-chat" aria-hidden="true"></span>
+          <span class="win-name">CHAT.EXE</span>
+          <span class="win-btns">
+            <button type="button" class="win-btn" data-min aria-label="Minimise">_</button>
+            <button type="button" class="win-btn" data-min aria-label="Close">x</button>
+          </span>
+        </header>
+        <nav class="win-menu" aria-hidden="true"><span>File</span><span>Edit</span><span>View</span><span>Help</span></nav>
+        <div class="chat-log" id="chat-log"></div>
+        <form class="chat-form" onsubmit="return false">
+          <label for="chat-name">name:</label>
+          <input id="chat-name" type="text" placeholder="opens at launch..." disabled />
+          <button type="submit" class="w95" disabled>OK</button>
+        </form>
+        <footer class="win-status"><span>0 online</span><span>see you on air</span></footer>
+      </section>
     </main>
-    <script type="module" src="/src/soon.ts"></script>
+
+    <p class="desk-foot">
+      &copy; 2000-2026 | radio thanh &middot; brussels &middot; drag the windows wherever you like &middot;
+      <a href="https://thanhlambeetstwee.com" rel="noopener">portfolio</a>
+    </p>
+
+    <nav class="taskbar" aria-label="Taskbar">
+      <a class="task-start" href="https://thanhlambeetstwee.com" rel="noopener"><span class="task-logo" aria-hidden="true"></span>portfolio</a>
+      <div class="task-tabs" id="task-tabs"></div>
+      <span class="task-clock" id="clock">00:00</span>
+    </nav>
+
+    <div class="scanlines" aria-hidden="true"></div>
+    <div class="crt-flicker" aria-hidden="true"></div>
+    <script type="module" src="/src/desk.ts"></script>
   </body>
 </html>
