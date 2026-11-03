@@ -168,7 +168,7 @@ const render = () => {
   lampText.textContent = air === 'live' ? `ON AIR \u00b7 ${(station.dj || 'live dj').toUpperCase()}`
     : air === 'auto' ? 'NON-STOP' : 'OFF AIR';
   listenersNum.textContent = countText(count, 3);
-  listenersNote.textContent = count === null ? 'counter not connected yet' : 'hear what i hear';
+  listenersNote.textContent = count === null ? 'counter not connected yet' : '';
   trayListeners.textContent = `${countText(count)} listening`;
   setTicker(n);
 };

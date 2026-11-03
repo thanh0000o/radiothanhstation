@@ -523,3 +523,4 @@ button, input { font: inherit; color: inherit; }
 .lcd-controls { flex-wrap: wrap; row-gap: 6px; }
 .lcd-vol { flex: 1 1 110px; justify-content: flex-end; }
 .lcd-vol input { flex: 1; min-width: 60px; max-width: 120px; width: auto; }
+.listeners-note:empty { display: none; }
