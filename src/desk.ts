@@ -535,3 +535,26 @@ import('./radio-stereo/scene')
   }))
   .then(() => note.remove())
   .catch(() => { note.textContent = 'this browser could not show the 3D stereo. the buttons still work.'; });
+
+/* the green screens in the windows flicker like the displays on the stereo:
+   about once every 5 seconds each, sometimes dropping out almost completely */
+if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const screens = Array.from(document.querySelectorAll<HTMLElement>('.lcd, .listeners, .recent, .playlist'));
+  const flick = (el: HTMLElement) => {
+    const deep = Math.random() < 0.3;
+    const end = performance.now() + (deep ? 80 + Math.random() * 220 : 150 + Math.random() * 650);
+    const step = () => {
+      if (performance.now() > end) { el.style.filter = ''; return; }
+      const level = deep
+        ? (Math.random() < 0.7 ? 0.08 + Math.random() * 0.1 : 0.6 + Math.random() * 0.3)
+        : (Math.random() < 0.5 ? 0.3 + Math.random() * 0.3 : 0.8 + Math.random() * 0.2);
+      el.style.filter = `brightness(${level.toFixed(2)})`;
+      setTimeout(step, 25 + Math.random() * 70);
+    };
+    step();
+  };
+  screens.forEach((el) => {
+    const loop = () => { setTimeout(() => { flick(el); loop(); }, 1500 + Math.random() * 7000); };
+    loop();
+  });
+}
