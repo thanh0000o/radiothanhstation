@@ -108,6 +108,10 @@ const setTicker = (n: Now) => {
   tickerText = text;
   tickerA.textContent = text + text;
   tickerB.textContent = text + text;
+  requestAnimationFrame(() => {
+    const track = tickerA.parentElement as HTMLElement;
+    track.style.animationDuration = `${Math.max(20, track.scrollWidth / 2 / 60)}s`;
+  });
 };
 
 /* ---------- CONTROLS.EXE, LISTENERS.EXE and the tray ---------- */

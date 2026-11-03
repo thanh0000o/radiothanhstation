@@ -532,3 +532,9 @@ button, input { font: inherit; color: inherit; }
 /* the chat can get shorter on small screens: hide the scrollbar, keep the newest lines in view */
 .chat-log { overflow: hidden; scrollbar-width: none; }
 .chat-log::-webkit-scrollbar { display: none; }
+
+/* smooth ticker: moved by the graphics card on its own layer, not repainted every frame */
+.ticker-track { will-change: transform; transform: translate3d(0, 0, 0); backface-visibility: hidden; }
+@keyframes ticker { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-50%, 0, 0); } }
+/* the scanlines no longer scroll: moving them repainted the whole screen every frame */
+.scanlines { animation: none; will-change: auto; }
