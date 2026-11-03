@@ -7,7 +7,6 @@ import {
   type Action, type ButtonDef, type Rect, type UnitDef, type UnitId,
 } from './layout';
 import { buildAtlas } from './atlas';
-import { createFigure } from './figure';
 import { createDisplay, type Frame, type LiveDisplay } from './displays';
 import type { StereoController } from './controller';
 import { LensPass, lensToSource, sourceFov } from './post';
@@ -524,13 +523,6 @@ export const createStereoScene = async (
     root.add(sp.group);
     addClickable(sp.wooferHit, 'boost the bass', { type: 'loudness' });
   }
-  // a little low-poly Thành chilling on top of the right speaker, legs over the front edge
-  const figure = createFigure(bag);
-  figure.group.position.set(72, SPEAKER.feet + SPEAKER.h, SPEAKER.d / 2 - 40);
-  figure.group.rotation.y = -0.28;
-  figure.group.scale.setScalar(1.2);
-  speakers.right.group.add(figure.group);
-
   const halfWidth = spread + SPEAKER.w / 2 + 30;
 
   /* ---------- camera and framing ---------- */
@@ -720,7 +712,6 @@ export const createStereoScene = async (
     const sound = s.power && s.playing && !s.muted;
     anim.bass = approach(anim.bass, sound ? (bands[0] + bands[1]) / 2 : 0, 18, dt);
     anim.mid = approach(anim.mid, sound ? (bands[2] + bands[3]) / 2 : 0, 18, dt);
-    figure.update(t, anim.bass, sound);
     for (const sp of [speakers.left, speakers.right]) {
       sp.woofer.position.z = anim.bass * anim.bass * 7 * (0.4 + s.volume);
       sp.mid.position.z = anim.mid * 2.5 * (0.4 + s.volume);
