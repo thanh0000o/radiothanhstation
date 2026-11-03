@@ -508,7 +508,10 @@ const place = () => {
   const p = 8;
   const chatWin = byId('w-chat');
   let y = H - p;
-  for (const id of ['w-recent', 'w-controls', 'w-listeners', 'w-soon']) {
+  // the coming soon announcement sits in the top left corner
+  const soonWin = byId('w-soon');
+  if (soonWin && !soonWin.hidden) clampWin(soonWin, p, p);
+  for (const id of ['w-recent', 'w-controls', 'w-listeners']) {
     const w = byId(id);
     if (!w || w.hidden) continue;
     y -= boxOf(w).h;
