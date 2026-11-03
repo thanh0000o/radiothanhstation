@@ -74,6 +74,33 @@ const render = () => {
 controller.subscribe(render);
 render();
 
+/* ---------- recently played ---------- */
+const recentList = $<HTMLOListElement>('recent');
+const recentEmpty = $('recent-empty');
+const recentCount = $('recent-count');
+const played: { time: string; name: string }[] = [];
+let lastLogged = -1;
+const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+controller.subscribe(() => {
+  const s = controller.state;
+  if (!s.playing || s.track === lastLogged) return;
+  lastLogged = s.track;
+  const t = controller.tracks[s.track];
+  played.unshift({ time: hhmm(new Date()), name: `${t.artist} - ${t.title}` });
+  played.length = Math.min(played.length, 8);
+  recentList.replaceChildren(...played.map((p) => {
+    const li = document.createElement('li');
+    const time = document.createElement('time');
+    time.textContent = p.time;
+    const name = document.createElement('span');
+    name.textContent = p.name;
+    li.append(time, name);
+    return li;
+  }));
+  recentEmpty.hidden = true;
+  recentCount.textContent = String(played.length);
+});
+
 document.querySelectorAll<HTMLButtonElement>('[data-action]').forEach((button) => {
   const type = button.dataset.action as 'prev' | 'next' | 'toggle';
   button.addEventListener('click', () => controller.dispatch({ type }));
@@ -175,7 +202,7 @@ wins.forEach((win) => {
 // Starting layout: info and playlist on the left, chat and controls on the right, stereo in between.
 const place = () => {
   if (!wide()) return;
-  const [info, playlist, chatWin, controls] = wins;
+  const [info, playlist, chatWin, recent, controls] = wins;
   const W = desktop.clientWidth;
   const H = desktop.clientHeight;
   const pad = 14;
@@ -183,9 +210,14 @@ const place = () => {
   clampWin(playlist, pad, H - playlist.offsetHeight - pad);
   clampWin(chatWin, W - chatWin.offsetWidth - pad, pad);
   clampWin(controls, W - controls.offsetWidth - pad, H - controls.offsetHeight - pad);
+  // recently played sits between the chat and the controls when there's room, else above the controls
+  const gapTop = chatWin.offsetTop + chatWin.offsetHeight + 12;
+  const gapBottom = controls.offsetTop - 12;
+  const y = gapBottom - gapTop >= recent.offsetHeight ? gapTop : gapBottom - recent.offsetHeight;
+  clampWin(recent, W - recent.offsetWidth - pad, y);
 };
 place();
-focus(wins[3]);
+focus(wins[4]);
 window.addEventListener('resize', () => {
   if (!wide()) return;
   if (!desktop.dataset.moved) place();

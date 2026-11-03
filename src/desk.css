@@ -17,12 +17,7 @@
   --blue: #1084d0;
   --cream: #f4f1e4;
   --gutter: 16px;
-  /* window width and the room kept free for windows next to the stereo */
   --win-w: clamp(250px, 18vw, 320px);
-  --side: 0px;
-}
-@media (min-width: 1280px) {
-  :root { --side: calc(var(--win-w) + 24px); }
 }
 
 * { box-sizing: border-box; }
@@ -179,7 +174,7 @@ button, input { font: inherit; color: inherit; }
 .stereo {
   position: absolute;
   top: 0; bottom: 0;
-  left: var(--side, 0px); right: var(--side, 0px);
+  left: 0; right: 0;
   z-index: 0;
 }
 .radio-stage { position: absolute; inset: 0; user-select: none; -webkit-user-select: none; }
@@ -269,6 +264,30 @@ button, input { font: inherit; color: inherit; }
 .playlist-list button[aria-current='true'] { background: var(--navy); color: #fff; }
 .playlist-list .n { width: 2ch; text-align: right; opacity: 0.7; }
 .playlist-list .t { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- RECENTLY_PLAYED.LOG ---------- */
+.win-recent { width: var(--win-w); }
+.recent {
+  margin: 4px;
+  padding: 6px 8px;
+  min-height: 70px;
+  max-height: clamp(90px, 18vh, 200px);
+  overflow-y: auto;
+  background: #000;
+  border-top: 2px solid var(--silver-dark);
+  border-left: 2px solid var(--silver-dark);
+  border-right: 2px solid #fff;
+  border-bottom: 2px solid #fff;
+  color: var(--green);
+  font-size: 13px;
+}
+.recent-list { list-style: none; margin: 0; padding: 0; }
+.recent-list li { display: flex; gap: 8px; white-space: nowrap; }
+.recent-list li:first-child { text-shadow: 0 0 6px var(--glow); }
+.recent-list time { color: var(--green-dim); }
+.recent-list span { overflow: hidden; text-overflow: ellipsis; }
+.recent-empty { margin: 0; color: var(--green-dim); }
+.recent-empty[hidden] { display: none; }
 
 /* ---------- CHAT.EXE ---------- */
 .win-chat { width: var(--win-w); }

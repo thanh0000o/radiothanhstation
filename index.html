@@ -35,10 +35,10 @@
         </header>
         <nav class="win-menu" aria-hidden="true"><span>File</span><span>Edit</span><span>Search</span><span>Help</span></nav>
         <div class="note-pad">
-          <p>This is my own hi-fi from home, rebuilt in 3D so you can play it in the browser.</p>
+          <p>The stereo my dad gave me, rebuilt in 3D. Drag to look around, every button works.</p>
           <p>From top to bottom:</p>
           <p class="note-list">- turntable<br />- tuner<br />- amplifier<br />- graphic equalizer<br />- double cassette deck<br />- CD player<br />+ two speakers</p>
-          <p>Drag the stereo to look around. Every button on it works: open the lid, the cassette doors and the CD tray, change the EQ preset or turn the volume knob. CONTROLS.EXE does the basics if you'd rather click a window.</p>
+          <p>Open the lid, the cassette doors and the CD tray, change the EQ preset or turn the volume knob. CONTROLS.EXE does the basics if you'd rather click a window.</p>
           <p>Until radio thanh goes live it plays a few test tapes. After launch everyone will hear the same thing at the same time.</p>
         </div>
         <footer class="win-status"><span>Ln 1, Col 1</span><span>thanh</span></footer>
@@ -79,6 +79,23 @@
           <button type="submit" class="w95" disabled>OK</button>
         </form>
         <footer class="win-status"><span>0 online</span><span>see you on air</span></footer>
+      </section>
+
+      <!-- recently played -->
+      <section class="win win-recent" id="w-recent" data-task="RECENT.LOG" aria-label="Recently played">
+        <header class="win-title">
+          <span class="win-icon win-icon-list" aria-hidden="true"></span>
+          <span class="win-name">RECENTLY_PLAYED.LOG</span>
+          <span class="win-btns">
+            <button type="button" class="win-btn" data-min aria-label="Minimise">_</button>
+            <button type="button" class="win-btn" data-min aria-label="Close">x</button>
+          </span>
+        </header>
+        <div class="recent">
+          <ol class="recent-list" id="recent"></ol>
+          <p class="recent-empty" id="recent-empty">nothing played yet. press play.</p>
+        </div>
+        <footer class="win-status"><span>last 8 tracks</span><span id="recent-count">0</span></footer>
       </section>
 
       <!-- controls for the stereo -->

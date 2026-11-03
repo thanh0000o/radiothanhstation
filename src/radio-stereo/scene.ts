@@ -140,6 +140,8 @@ export const createStereoScene = async (
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), new THREE.ShadowMaterial({ opacity: 0.12 }));
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
+  // on a dark page the floor shadow only shows up as a hard-edged patch, so leave it out
+  ground.visible = !options.background;
   scene.add(ground);
 
   /* ---------- materials ---------- */
