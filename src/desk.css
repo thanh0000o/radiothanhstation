@@ -196,8 +196,6 @@ button, input { font: inherit; color: inherit; }
 .note-pad {
   margin: 0 4px;
   padding: 6px 8px;
-  max-height: clamp(160px, 32vh, 320px);
-  overflow-y: auto;
   background: #fff;
   border-top: 2px solid var(--silver-dark);
   border-left: 2px solid var(--silver-dark);

@@ -183,6 +183,8 @@ export const createStereoScene = async (
     const m = new THREE.Mesh(bag(new THREE.PlaneGeometry(w * 1.6, d * 1.6).rotateX(-Math.PI / 2)), shadowMat);
     m.position.y = 0.4;
     m.renderOrder = -1;
+    // on a dark page these soft floor shadows can't be seen, but at some angles the square shows up in front of a speaker
+    m.visible = !options.background;
     return m;
   };
   root.add(contactShadow(370, 350));
