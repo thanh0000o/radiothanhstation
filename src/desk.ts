@@ -22,6 +22,7 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 // a note pointing to the portfolio, and the radio can't be tuned in yet.
 // Without the flag (the test link) the full radio runs.
 if (!COMING_SOON) document.getElementById('w-soon')?.remove();
+else document.body.classList.add('coming-soon');
 if (COMING_SOON) {
   const dispatch = controller.dispatch;
   const blocked = new Set(['play', 'toggle', 'track', 'next', 'prev']);
@@ -274,20 +275,6 @@ const t0 = Date.now();
   [2, 'press TUNE IN and you hear the same song as everyone else, at the same second'],
   [1, 'the chat is almost ready, until then the bot keeps you posted'],
 ].forEach(([ago, text]) => chatLine('thanh', text as string, new Date(t0 - (ago as number) * 60000)));
-if (COMING_SOON) {
-  const p = document.createElement('p');
-  const time = document.createElement('time');
-  time.textContent = `[${hhmm(new Date())}]`;
-  const name = document.createElement('b');
-  name.textContent = 'thanh:';
-  const link = document.createElement('a');
-  link.href = 'https://thanhlambeetstwee.com';
-  link.target = '_blank';
-  link.rel = 'noopener';
-  link.textContent = 'thanhlambeetstwee.com';
-  p.append(time, ' ', name, ' radio thanh is coming soon. until then, visit my portfolio: ', link);
-  chat.append(p);
-}
 
 let lastAnnounced = '';
 const announce = (name: string) => {
@@ -511,7 +498,7 @@ $('tray-weather').addEventListener('click', () => toggle($('w-weather')));
 // listeners, controls and recently played, same left edge and the same gap between them.
 // About, playlist and weather start closed in the taskbar.
 const startClosed = COMING_SOON
-  ? ['w-info', 'w-playlist', 'w-weather', 'w-listeners', 'w-controls', 'w-recent']
+  ? ['w-info', 'w-playlist', 'w-weather', 'w-listeners', 'w-controls', 'w-recent', 'w-chat']
   : ['w-info', 'w-playlist', 'w-weather'];
 const chatLog = $('chat-log');
 const GAP = 10;
@@ -540,7 +527,7 @@ const place = () => {
 };
 if (wide()) startClosed.forEach((id) => { const w = byId(id); if (w) w.hidden = true; });
 // on a phone the coming soon version shows only the note, the chat and the stereo
-else if (COMING_SOON) ['w-listeners', 'w-controls', 'w-recent', 'w-playlist', 'w-weather'].forEach((id) => { const w = byId(id); if (w) w.hidden = true; });
+else if (COMING_SOON) ['w-listeners', 'w-controls', 'w-recent', 'w-playlist', 'w-weather', 'w-chat'].forEach((id) => { const w = byId(id); if (w) w.hidden = true; });
 // taskbar: portfolio first, then the closed windows, then the open ones
 (COMING_SOON
   ? ['w-info', 'w-playlist', 'w-weather', 'w-listeners', 'w-controls', 'w-recent', 'w-chat', 'w-soon']
