@@ -20,7 +20,7 @@ Use files you have the rights to. Spotify can't be used as a source: its terms d
 
 ### Listener counter
 
-`api/listeners.ts` is a small Vercel function. Tuned-in visitors send a heartbeat every 25 seconds and the count is everyone heard from in the last minute. It needs a free Upstash Redis database: in Vercel open the project, Storage, add Upstash for Redis and connect it to this project. Vercel then sets the `KV_REST_API_URL` and `KV_REST_API_TOKEN` variables. Until then the page shows `--`.
+`api/listeners.ts` is a small Vercel function. Tuned-in visitors send a heartbeat every 25 seconds and the count is everyone heard from in the last minute. It needs a database connected to the project in Vercel (Storage): a Neon Postgres database (it makes its own table, `radiothanh_listeners`) or an Upstash Redis database. Until then the page shows `--`.
 
 ### The stereo behind a pin
 
