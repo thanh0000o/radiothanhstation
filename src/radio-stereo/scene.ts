@@ -107,7 +107,6 @@ class Flicker {
     return 0.95 + Math.random() * 0.07;
   }
 }
-}
 
 export const createStereoScene = async (
   container: HTMLElement,
