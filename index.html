@@ -3,28 +3,212 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="description" content="radio thanh, coming soon." />
+    <meta name="description" content="radio thanh, a radio from Brussels. Coming soon." />
     <meta name="theme-color" content="#000000" />
     <title>radio thanh · coming soon</title>
   </head>
-  <body class="dark">
-    <main class="soon">
-      <header class="radio-top">
-        <span>{radio thanh}</span>
-        <a href="https://thanhlambeetstwee.com" rel="noopener">{thanh lambeets}</a>
-      </header>
+  <body class="desk">
+    <div class="desk-bg" aria-hidden="true"></div>
 
-      <section class="soon-center">
-        <p class="soon-dot" aria-hidden="true"></p>
-        <h1 class="soon-title">radio thanh</h1>
-        <p class="mute">coming soon</p>
+    <div class="ticker" role="marquee" aria-label="Now playing">
+      <div class="ticker-track"><span id="ticker-a"></span><span id="ticker-b" aria-hidden="true"></span></div>
+    </div>
+
+    <main class="desktop" id="desktop">
+      <!-- the stereo, straight on the desktop -->
+      <div class="stereo" aria-label="3D stereo">
+        <div class="radio-stage" id="stage">
+          <p class="radio-note" id="note">warming up the stereo...</p>
+        </div>
+        <p class="radio-hover" id="hover" aria-hidden="true"></p>
+      </div>
+
+      <!-- coming soon note (public site only, removed in the full version) -->
+      <section class="win win-soon" id="w-soon" data-task="COMING_SOON.TXT" aria-label="Coming soon">
+        <header class="win-title">
+          <span class="win-icon win-icon-list" aria-hidden="true"></span>
+          <span class="win-name">COMING_SOON.TXT</span>
+          <span class="win-btns">
+            <button type="button" class="win-btn" data-min aria-label="Minimise">_</button>
+            <button type="button" class="win-btn" data-min aria-label="Close">x</button>
+          </span>
+        </header>
+        <nav class="win-menu" aria-hidden="true"><span>File</span><span>Edit</span><span>Search</span><span>Help</span></nav>
+        <div class="note-pad">
+          <p class="soon-big">COMING SOON</p>
+          <p>radio thanh is a non-stop radio from Brussels, played on the stereo my dad gave me. Everyone who tunes in will hear the same song at the same time.</p>
+          <p>It isn't on air yet. Until then, have a look at my portfolio:</p>
+          <p><a href="https://thanhlambeetstwee.com" target="_blank" rel="noopener">thanhlambeetstwee.com</a></p>
+        </div>
+        <footer class="win-status"><span>Ln 1, Col 1</span><span>thanh</span></footer>
       </section>
 
-      <footer class="soon-foot mute">
-        <span>&copy; 2000-2026</span>
-        <a href="https://thanhlambeetstwee.com" rel="noopener">{portfolio}</a>
-      </footer>
+      <!-- about the stereo -->
+      <section class="win win-info" id="w-info" data-task="ABOUT.TXT" aria-label="About the stereo">
+        <header class="win-title">
+          <span class="win-icon win-icon-list" aria-hidden="true"></span>
+          <span class="win-name">ABOUT_THE_STEREO.TXT</span>
+          <span class="win-btns">
+            <button type="button" class="win-btn" data-min aria-label="Minimise">_</button>
+            <button type="button" class="win-btn" data-min aria-label="Close">x</button>
+          </span>
+        </header>
+        <nav class="win-menu" aria-hidden="true"><span>File</span><span>Edit</span><span>Search</span><span>Help</span></nav>
+        <div class="note-pad">
+          <p><b>Sony LBT-D305</b></p>
+          <p>The stereo my dad gave me, rebuilt in 3D. Drag to look around, every button works.</p>
+          <p>From top to bottom:</p>
+          <p class="note-list">- turntable<br />- tuner<br />- amplifier<br />- graphic equalizer<br />- double cassette deck<br />- CD player<br />+ two speakers</p>
+          <p>Open the lid, the cassette doors and the CD tray, change the EQ preset or turn the volume knob. CONTROLS.EXE does the basics if you'd rather click a window.</p>
+          <p>It's a radio, so there's no pause and no skipping. It plays non-stop, and everyone who tunes in hears the same song at the same second.</p>
+        </div>
+        <footer class="win-status"><span>Ln 1, Col 1</span><span>thanh</span></footer>
+      </section>
+
+      <!-- the playlist -->
+      <section class="win win-playlist" id="w-playlist" data-task="PLAYLIST.M3U" aria-label="Playlist">
+        <header class="win-title">
+          <span class="win-icon win-icon-list" aria-hidden="true"></span>
+          <span class="win-name">PLAYLIST.M3U</span>
+          <span class="win-btns">
+            <button type="button" class="win-btn" data-min aria-label="Minimise">_</button>
+            <button type="button" class="win-btn" data-min aria-label="Close">x</button>
+          </span>
+        </header>
+        <div class="playlist">
+          <p class="playlist-head">THE LOST TAPES</p>
+          <ol class="playlist-list" id="playlist"></ol>
+        </div>
+        <footer class="win-status"><span>test tapes until launch</span><span id="track-count"></span></footer>
+      </section>
+
+      <!-- the chat -->
+      <section class="win win-chat" id="w-chat" data-task="CHAT.EXE" aria-label="Chat">
+        <header class="win-title">
+          <span class="win-icon win-icon-chat" aria-hidden="true"></span>
+          <span class="win-name">CHAT.EXE</span>
+          <span class="win-btns">
+            <button type="button" class="win-btn" data-min aria-label="Minimise">_</button>
+            <button type="button" class="win-btn" data-min aria-label="Close">x</button>
+          </span>
+        </header>
+        <nav class="win-menu" aria-hidden="true"><span>File</span><span>Edit</span><span>View</span><span>Help</span></nav>
+        <div class="chat-log" id="chat-log"></div>
+        <form class="chat-form" onsubmit="return false">
+          <label for="chat-name">name:</label>
+          <input id="chat-name" type="text" placeholder="opens at launch..." disabled />
+          <button type="submit" class="w95" disabled>OK</button>
+        </form>
+        <footer class="win-status"><span>0 online</span><span>see you on air</span></footer>
+      </section>
+
+      <!-- listeners -->
+      <section class="win win-listeners" id="w-listeners" data-task="LISTENERS.EXE" aria-label="Listeners">
+        <header class="win-title">
+          <span class="win-icon win-icon-ear" aria-hidden="true"></span>
+          <span class="win-name">LISTENERS.EXE</span>
+          <span class="win-btns">
+            <button type="button" class="win-btn" data-min aria-label="Minimise">_</button>
+            <button type="button" class="win-btn" data-min aria-label="Close">x</button>
+          </span>
+        </header>
+        <div class="listeners">
+          <div class="lamp" id="lamp" data-state="off"><span class="lamp-dot" aria-hidden="true"></span><span id="lamp-text">OFF AIR</span></div>
+          <div class="listeners-row">
+            <span class="listeners-num" id="listeners-num" aria-live="polite">000</span>
+            <span class="listeners-label">listening<br />right now</span>
+          </div>
+          <p class="listeners-note" id="listeners-note"></p>
+        </div>
+      </section>
+
+      <!-- weather, starts minimised: open it from the taskbar -->
+      <section class="win win-weather" id="w-weather" data-task="WEATHER.EXE" aria-label="Weather in Brussels" hidden>
+        <header class="win-title">
+          <span class="win-icon win-icon-sun" aria-hidden="true"></span>
+          <span class="win-name">WEATHER.EXE</span>
+          <span class="win-btns">
+            <button type="button" class="win-btn" data-min aria-label="Minimise">_</button>
+            <button type="button" class="win-btn" data-min aria-label="Close">x</button>
+          </span>
+        </header>
+        <div class="weather" id="weather">
+          <p class="weather-loading">checking the sky over brussels...</p>
+        </div>
+        <footer class="win-status"><span>brussels</span><a href="https://open-meteo.com/" target="_blank" rel="noopener">open-meteo</a></footer>
+      </section>
+
+      <!-- recently played -->
+      <section class="win win-recent" id="w-recent" data-task="RECENT.LOG" aria-label="Recently played">
+        <header class="win-title">
+          <span class="win-icon win-icon-list" aria-hidden="true"></span>
+          <span class="win-name">RECENTLY_PLAYED.LOG</span>
+          <span class="win-btns">
+            <button type="button" class="win-btn" data-min aria-label="Minimise">_</button>
+            <button type="button" class="win-btn" data-min aria-label="Close">x</button>
+          </span>
+        </header>
+        <div class="recent">
+          <ol class="recent-list" id="recent"></ol>
+          <p class="recent-empty" id="recent-empty">nothing played yet. press play.</p>
+        </div>
+        <footer class="win-status"><span>last 8 tracks</span><span id="recent-count">0</span></footer>
+      </section>
+
+      <!-- controls for the stereo -->
+      <section class="win win-controls" id="w-controls" data-task="CONTROLS.EXE" aria-label="Stereo controls">
+        <header class="win-title">
+          <span class="win-icon win-icon-radio" aria-hidden="true"></span>
+          <span class="win-name">CONTROLS.EXE</span>
+          <span class="win-btns">
+            <button type="button" class="win-btn" data-min aria-label="Minimise">_</button>
+            <button type="button" class="win-btn" data-min aria-label="Close">x</button>
+          </span>
+        </header>
+        <nav class="win-tabs" role="group" aria-label="Source">
+          <button type="button" data-source="phono">PHONO</button>
+          <button type="button" data-source="tuner">TUNER</button>
+          <button type="button" data-source="cd">CD</button>
+          <button type="button" data-source="tape">TAPE</button>
+        </nav>
+        <div class="lcd">
+          <div class="lcd-row">
+            <div class="cover" id="cover" aria-hidden="true"><span>RT</span></div>
+            <div class="lcd-time" id="lcd-time">0:00</div>
+            <div class="lcd-info">
+              <span class="lcd-tag" id="lcd-state">STANDBY</span>
+              <span class="lcd-title" id="now-title"></span>
+            </div>
+          </div>
+          <div class="lcd-progress" aria-hidden="true"><span id="progress"></span></div>
+          <p class="lcd-next" id="lcd-next"></p>
+          <div class="lcd-controls" role="group" aria-label="Playback">
+            <button type="button" class="w95 tune" id="play">&#9654; TUNE IN</button>
+            <button type="button" class="w95 mute" id="mute" aria-pressed="false" disabled>MUTE</button>
+            <label class="lcd-vol"><span>VOL</span><input type="range" min="0" max="1" step="0.01" id="volume" /></label>
+          </div>
+        </div>
+        <p class="radio-error" role="alert" id="error"></p>
+      </section>
     </main>
-    <script type="module" src="/src/soon.ts"></script>
+
+    <p class="desk-foot">
+      &copy; 2000-2026 | radio thanh &middot; brussels &middot; drag the windows wherever you like &middot;
+      <a href="https://thanhlambeetstwee.com" target="_blank" rel="noopener">portfolio</a>
+    </p>
+
+    <nav class="taskbar" aria-label="Taskbar">
+      <a class="task-start" href="https://thanhlambeetstwee.com" target="_blank" rel="noopener"><span class="task-logo" aria-hidden="true"></span>portfolio</a>
+      <div class="task-tabs" id="task-tabs"></div>
+      <div class="task-tray">
+        <button type="button" class="tray-item" id="tray-listeners" title="Listeners"><span class="tray-dot" id="tray-dot" aria-hidden="true"></span><span id="tray-listeners-text">0 listening</span></button>
+        <button type="button" class="tray-item" id="tray-weather" title="Weather in Brussels"><span id="tray-weather-text">--&deg;</span></button>
+        <span class="task-clock" id="clock">00:00</span>
+      </div>
+    </nav>
+
+    <div class="scanlines" aria-hidden="true"></div>
+    <div class="crt-flicker" aria-hidden="true"></div>
+    <script type="module" src="/src/desk.ts"></script>
   </body>
 </html>

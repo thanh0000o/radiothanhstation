@@ -394,20 +394,33 @@ const signature = (id: string, f: Frame) => {
   }
 };
 
+/** Before launch the public site shows COMING SOON on every display (VITE_COMING_SOON=1). */
+export const COMING_SOON = import.meta.env.VITE_COMING_SOON === '1';
+
+const comingSoonPainter: Painter = (ctx, f, w, h) => {
+  const words = w / h > 3.2 ? ['COMING SOON'] : ['COMING', 'SOON'];
+  const longest = Math.max(...words.map((x) => x.length));
+  const size = Math.min((h * 0.62) / words.length, (w * 0.88) / (longest * 0.72));
+  const lineH = size * 1.15;
+  const top = h / 2 - (lineH * (words.length - 1)) / 2;
+  words.forEach((word, i) => glowText(ctx, word, w / 2, top + i * lineH, size, f.color, f.state.power, 'center'));
+};
+
 export const createDisplay = (def: DisplayDef): LiveDisplay => {
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(def.w * def.ppm);
   canvas.height = Math.round(def.h * def.ppm);
   const ctx = canvas.getContext('2d')!;
-  const painter = PAINTERS[def.id];
-  const peaks: number[] = [];
   const crt = def.id !== 'tapeA' && def.id !== 'tapeB';
+  const soon = COMING_SOON && crt;
+  const painter = soon ? comingSoonPainter : PAINTERS[def.id];
+  const peaks: number[] = [];
   let last: string | null | undefined;
   return {
     def,
     canvas,
     paint: (frame, force = false) => {
-      const sig = signature(def.id, frame);
+      const sig = soon ? `soon|${frame.state.power}|${frame.color}` : signature(def.id, frame);
       if (!force && sig !== null && sig === last) return false;
       last = sig;
       ctx.setTransform(1, 0, 0, 1, 0, 0);

@@ -41,6 +41,7 @@ const fragmentShader = /* glsl */ `
   uniform float glow;
   uniform float aberration;
   uniform float dither;
+  uniform vec3 page;
   varying vec2 vUv;
 
   // 4x4 ordered dither, the soft colour banding of early 2000s consoles
@@ -85,6 +86,12 @@ const fragmentShader = /* glsl */ `
     return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
   }
 
+  // soft knee: nothing below t, eases in just above it, then grows with brightness
+  vec3 soft(vec3 c, float t) {
+    vec3 x = max(c - t, 0.0);
+    return x * x / (x + 0.25);
+  }
+
   void main() {
     vec2 ndc = vUv * 2.0 - 1.0;
     vec2 s = toSource(ndc);
@@ -99,9 +106,13 @@ const fragmentShader = /* glsl */ `
     vec3 col = vec3(red, g.g, blue) / max(a, 0.02);
 
     // neon glow from the blurred levels of the buffer
-    vec3 bloom = max(textureLod(tScene, uvG, 2.0).rgb - 0.75, 0.0) * 0.7
-               + max(textureLod(tScene, uvG, 3.5).rgb - 0.4, 0.0) * 0.9
-               + max(textureLod(tScene, uvG, 5.0).rgb - 0.22, 0.0) * 0.8;
+    // glow like light through a real lens: a tight bright core and a wide, faint falloff around
+    // things that give off light (displays, lamps, hot reflections), with a soft threshold so
+    // plain white surfaces stay crisp instead of hazy
+    vec3 near = textureLod(tScene, uvG, 1.5).rgb;
+    vec3 mid  = textureLod(tScene, uvG, 3.0).rgb;
+    vec3 far  = textureLod(tScene, uvG, 5.0).rgb;
+    vec3 bloom = soft(near, 1.05) * 0.5 + soft(mid, 0.95) * 0.55 + soft(far, 0.9) * 0.45;
     col += min(bloom * glow, vec3(1.6));
 
     vec3 mapped = aces(col);
@@ -114,7 +125,7 @@ const fragmentShader = /* glsl */ `
     float levels = 36.0;
     vec3 banded = floor(srgb * levels + bayer4(gl_FragCoord.xy / max(1.0, scanPeriod / 3.0))) / levels;
     srgb = mix(srgb, banded, dither);
-    vec3 outColor = mix(vec3(1.0), srgb, a);
+    vec3 outColor = mix(page, srgb, a);
     gl_FragColor = vec4(outColor, 1.0);
   }
 `;
@@ -144,10 +155,11 @@ export class LensPass {
         halfFov: { value: HALF },
         exposure: { value: 1.0 },
         scanPeriod: { value: 3 },
-        scanStrength: { value: 0.13 },
-        glow: { value: 1.35 },
-        aberration: { value: 0.007 },
+        scanStrength: { value: 0.07 },
+        glow: { value: 1.45 },
+        aberration: { value: 0.002 },
         dither: { value: 0.55 },
+        page: { value: new THREE.Color(1, 1, 1) },
       },
       depthTest: false,
       depthWrite: false,
@@ -155,6 +167,11 @@ export class LensPass {
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.material);
     this.quad.frustumCulled = false;
     this.scene.add(this.quad);
+  }
+
+  /** Colour of the page around the hi-fi (white by default). */
+  setPage(color: string) {
+    (this.material.uniforms.page.value as THREE.Color).set(color).convertLinearToSRGB();
   }
 
   setSize(width: number, height: number, scale: number, pixelRatio: number) {

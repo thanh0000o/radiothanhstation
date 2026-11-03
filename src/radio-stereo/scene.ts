@@ -12,13 +12,15 @@ import type { StereoController } from './controller';
 import { LensPass, lensToSource, sourceFov } from './post';
 import { createSpeakers, SPEAKER } from './speakers';
 import {
-  contactShadowCanvas, discCanvas, knobCapCanvas, knurlCanvas, matCanvas, recordCanvas, screwCanvas, strobeCanvas,
+  contactShadowCanvas, discCanvas, discPbrCanvas, knobCapCanvas, knurlCanvas, matCanvas, recordCanvas, screwCanvas, strobeCanvas,
 } from './textures';
 
 type Options = {
   color: string;
   reducedMotion: boolean;
   onHover?: (name: string | null) => void;
+  /** Page colour behind the hi-fi, for example '#000' on the radio desktop. */
+  background?: string;
 };
 
 export type StereoScene = {
@@ -76,20 +78,33 @@ const faceBox = (
 
 /** Neon tubes never burn perfectly steady: mostly calm, now and then a short stutter. */
 class Flicker {
+  // Old vacuum fluorescent displays: now and then a display stutters for a moment,
+  // sometimes it drops out almost completely. Worked out per second, so it doesn't
+  // depend on how often the stereo is redrawn.
   private until = 0;
   private next = 0;
   private level = 1;
+  private last = 0;
+  private deep = false;
   value(now: number, enabled: boolean) {
     if (!enabled) return 1;
-    if (now > this.until && Math.random() < 0.0016) this.until = now + 120 + Math.random() * 420;
+    const dt = this.last ? Math.min(0.5, (now - this.last) / 1000) : 0;
+    this.last = now;
+    // about once every 12 seconds per display
+    if (now > this.until && Math.random() < 1 - Math.exp(-0.085 * dt)) {
+      this.deep = Math.random() < 0.2;
+      this.until = now + (this.deep ? 70 + Math.random() * 160 : 120 + Math.random() * 380);
+    }
     if (now < this.until) {
       if (now > this.next) {
-        this.level = Math.random() < 0.45 ? 0.18 + Math.random() * 0.3 : 0.75 + Math.random() * 0.3;
-        this.next = now + 30 + Math.random() * 70;
+        this.level = this.deep
+          ? (Math.random() < 0.7 ? 0.03 + Math.random() * 0.1 : 0.6 + Math.random() * 0.3)
+          : (Math.random() < 0.5 ? 0.15 + Math.random() * 0.35 : 0.75 + Math.random() * 0.3);
+        this.next = now + 25 + Math.random() * 70;
       }
       return this.level;
     }
-    return 0.97 + Math.random() * 0.05;
+    return 0.95 + Math.random() * 0.07;
   }
 }
 
@@ -109,6 +124,7 @@ export const createStereoScene = async (
   container.appendChild(canvas);
   const finePointer = window.matchMedia('(pointer: fine)').matches;
   const lens = new LensPass(finePointer ? 4 : 2);
+  if (options.background) lens.setPage(options.background);
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -137,19 +153,42 @@ export const createStereoScene = async (
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), new THREE.ShadowMaterial({ opacity: 0.12 }));
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
+  // on a dark page the floor shadow only shows up as a hard-edged patch, so leave it out
+  ground.visible = !options.background;
   scene.add(ground);
 
   /* ---------- materials ---------- */
   const atlasCanvas = await buildAtlas();
   const atlas = canvasTexture(atlasCanvas, renderer);
-  const faceMat = new THREE.MeshStandardMaterial({ map: atlas, roughness: 0.5, metalness: 0.1 });
+  // the printed lettering gives off a little light, so it picks up a faint glow through the lens
+  const inkCanvas = document.createElement('canvas');
+  inkCanvas.width = atlasCanvas.width;
+  inkCanvas.height = atlasCanvas.height;
+  {
+    const ictx = inkCanvas.getContext('2d', { willReadFrequently: true })!;
+    ictx.drawImage(atlasCanvas, 0, 0);
+    const img = ictx.getImageData(0, 0, inkCanvas.width, inkCanvas.height);
+    const px = img.data;
+    for (let i = 0; i < px.length; i += 4) {
+      const luma = 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
+      // keep only light print (ink, logos, coloured labels); the dark panels stay unlit
+      const k = Math.min(1, Math.max(0, (luma - 105) / 90));
+      px[i] *= k; px[i + 1] *= k; px[i + 2] *= k;
+    }
+    ictx.putImageData(img, 0, 0);
+  }
+  const ink = canvasTexture(inkCanvas, renderer);
+  const faceMat = new THREE.MeshStandardMaterial({
+    map: atlas, roughness: 0.5, metalness: 0.1,
+    emissive: 0xffffff, emissiveMap: ink, emissiveIntensity: 0.5,
+  });
   const plasticMat = new THREE.MeshStandardMaterial({ color: 0x2b2c30, roughness: 0.45, metalness: 0.12 });
   const caseMat = new THREE.MeshStandardMaterial({ color: 0x26272a, roughness: 0.38, metalness: 0.2 });
   const footMat = new THREE.MeshStandardMaterial({ color: 0x0f1012, roughness: 0.85 });
   const silverMat = new THREE.MeshStandardMaterial({ color: 0xc4c7cc, roughness: 0.24, metalness: 1, envMapIntensity: 0.8 });
   const darkMat = new THREE.MeshStandardMaterial({ color: 0x151618, roughness: 0.45, metalness: 0.3 });
 
-  const disposables: { dispose: () => void }[] = [envTex, pmrem, atlas, faceMat, plasticMat, caseMat, footMat, silverMat, darkMat, lens, ground.geometry, ground.material];
+  const disposables: { dispose: () => void }[] = [envTex, pmrem, atlas, ink, faceMat, plasticMat, caseMat, footMat, silverMat, darkMat, lens, ground.geometry, ground.material];
   const bag = <T extends { dispose: () => void }>(item: T) => { disposables.push(item); return item; };
 
   const root = new THREE.Group();
@@ -178,6 +217,8 @@ export const createStereoScene = async (
     const m = new THREE.Mesh(bag(new THREE.PlaneGeometry(w * 1.6, d * 1.6).rotateX(-Math.PI / 2)), shadowMat);
     m.position.y = 0.4;
     m.renderOrder = -1;
+    // on a dark page these soft floor shadows can't be seen, but at some angles the square shows up in front of a speaker
+    m.visible = !options.background;
     return m;
   };
   root.add(contactShadow(370, 350));
@@ -297,7 +338,10 @@ export const createStereoScene = async (
     trayGroup.add(tray);
     addClickable(tray, 'open or close the disc tray', { type: 'tray' });
     const discTex = bag(canvasTexture(discCanvas(), renderer));
-    const discMat = bag(new THREE.MeshStandardMaterial({ map: discTex, metalness: 0.85, roughness: 0.18, envMapIntensity: 0.9 }));
+    const discPbr = bag(new THREE.CanvasTexture(discPbrCanvas()));
+    const discMat = bag(new THREE.MeshStandardMaterial({
+      map: discTex, metalnessMap: discPbr, roughnessMap: discPbr, metalness: 1, roughness: 1, envMapIntensity: 1,
+    }));
     const disc = new THREE.Mesh(bag(new THREE.CylinderGeometry(59, 59, 1.2, 96)), [plasticMat, discMat, plasticMat]);
     disc.position.set(0, TRAY.h / 2 + 0.7, 0);
     const hole = new THREE.Mesh(bag(new THREE.CylinderGeometry(7.5, 7.5, 1.5, 32)), darkMat);
@@ -512,7 +556,8 @@ export const createStereoScene = async (
     renderer.setPixelRatio(ratio);
     renderer.setSize(cssW, cssH, false);
     const pixels = cssW * cssH * ratio * ratio;
-    const scale = Math.min(1.25, Math.sqrt(3.2e6 / pixels));
+    // a lighter pixel budget leaves the graphics card room for the page (ticker, windows) to stay smooth
+    const scale = Math.min(1.1, Math.sqrt(2.2e6 / pixels));
     lens.setSize(Math.round(cssW * ratio), Math.round(cssH * ratio), scale, ratio);
     camera.aspect = cssW / cssH;
     camera.fov = sourceFov(camera.aspect);
@@ -615,9 +660,21 @@ export const createStereoScene = async (
   const ledFlicker = new Flicker();
   const flickerOn = !options.reducedMotion;
 
+  // When nobody is touching the stereo it redraws 30 times a second instead of at the screen's
+  // full rate. That roughly halves the work for the graphics card, so the rest of the page
+  // (the ticker, dragging windows) stays smooth. Dragging or clicking it brings full speed back.
+  let lastDraw = 0;
   const tick = (now: number) => {
     raf = 0;
     if (!running || !visible) return;
+    const busy = Boolean(drag) || now - lastInteract < 1500;
+    // 30 fps while music plays (the meters move), 15 fps when it's quiet and nobody touches it
+    const idleFps = controller.state.playing ? 30 : 15;
+    if (!busy && now - lastDraw < 1000 / idleFps - 2) {
+      raf = requestAnimationFrame(tick);
+      return;
+    }
+    lastDraw = now;
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     const t = (now - start) / 1000;
@@ -679,6 +736,7 @@ export const createStereoScene = async (
     }
     for (const d of displays) {
       const tape = d.live.def.id === 'tapeA' || d.live.def.id === 'tapeB';
+      // the cassette windows show the tapes themselves, so they don't flicker; the real displays do
       d.mat.color.setScalar(tape ? 1.15 : NEON * d.flicker.value(now, flickerOn && s.power));
     }
 
