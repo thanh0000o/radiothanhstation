@@ -115,13 +115,27 @@ const desktop = $('desktop');
 const wins = Array.from(document.querySelectorAll<HTMLElement>('.win'));
 const tabs = $('task-tabs');
 const wide = () => window.matchMedia('(min-width: 960px)').matches;
+const MARGIN = 8;
 let zTop = 10;
+
+// Keeps a window fully inside the browser window.
+const clampWin = (win: HTMLElement, x = win.offsetLeft, y = win.offsetTop) => {
+  const maxX = Math.max(MARGIN, desktop.clientWidth - win.offsetWidth - MARGIN);
+  const maxY = Math.max(MARGIN, desktop.clientHeight - win.offsetHeight - MARGIN);
+  win.style.left = `${Math.round(Math.min(maxX, Math.max(MARGIN, x)))}px`;
+  win.style.top = `${Math.round(Math.min(maxY, Math.max(MARGIN, y)))}px`;
+};
 
 const tabFor = new Map<HTMLElement, HTMLButtonElement>();
 const focus = (win: HTMLElement) => {
   wins.forEach((w) => w.classList.toggle('is-front', w === win));
   win.style.zIndex = String(++zTop);
   tabFor.forEach((tab, w) => tab.setAttribute('aria-pressed', String(w === win && !w.hidden)));
+};
+const show = (win: HTMLElement) => {
+  win.hidden = false;
+  if (wide()) clampWin(win);
+  focus(win);
 };
 
 wins.forEach((win) => {
@@ -130,7 +144,7 @@ wins.forEach((win) => {
   tab.innerHTML = '<span></span>';
   (tab.firstElementChild as HTMLSpanElement).textContent = win.dataset.task ?? '';
   tab.addEventListener('click', () => {
-    if (win.hidden) { win.hidden = false; focus(win); }
+    if (win.hidden) show(win);
     else if (win.classList.contains('is-front')) { win.hidden = true; tab.setAttribute('aria-pressed', 'false'); }
     else focus(win);
   });
@@ -150,47 +164,32 @@ wins.forEach((win) => {
     const startX = e.clientX - win.offsetLeft;
     const startY = e.clientY - win.offsetTop;
     bar.setPointerCapture(e.pointerId);
-    const move = (ev: PointerEvent) => {
-      const maxX = desktop.clientWidth - 60;
-      const maxY = desktop.clientHeight - 24;
-      win.style.left = `${Math.min(maxX, Math.max(-win.offsetWidth + 60, ev.clientX - startX))}px`;
-      win.style.top = `${Math.min(maxY, Math.max(0, ev.clientY - startY))}px`;
-    };
+    desktop.dataset.moved = '1';
+    const move = (ev: PointerEvent) => clampWin(win, ev.clientX - startX, ev.clientY - startY);
     const up = () => { bar.removeEventListener('pointermove', move); bar.removeEventListener('pointerup', up); };
     bar.addEventListener('pointermove', move);
     bar.addEventListener('pointerup', up);
   });
 });
 
-// Starting layout: stereo in the middle, playlist bottom left of it, chat on the right.
+// Starting layout: info and playlist on the left, chat and controls on the right, stereo in between.
 const place = () => {
   if (!wide()) return;
-  const [radio, playlist, chatWin] = wins;
+  const [info, playlist, chatWin, controls] = wins;
   const W = desktop.clientWidth;
   const H = desktop.clientHeight;
-  const rx = Math.round((W - radio.offsetWidth) / 2);
-  const ry = Math.max(16, Math.round((H - radio.offsetHeight) / 2) - 18);
-  radio.style.left = `${rx}px`;
-  radio.style.top = `${ry}px`;
-  const side = (W - radio.offsetWidth) / 2;
-  if (side >= playlist.offsetWidth + 24) {
-    playlist.style.left = `${Math.round(Math.max(16, rx - playlist.offsetWidth - 22))}px`;
-    playlist.style.top = `${ry + 60}px`;
-    chatWin.style.left = `${Math.round(Math.min(W - chatWin.offsetWidth - 16, rx + radio.offsetWidth + 22))}px`;
-    chatWin.style.top = `${ry + 24}px`;
-  } else {
-    // not enough room on the sides: let them overlap the stereo's corners, like real windows
-    playlist.style.left = '16px';
-    playlist.style.top = `${Math.max(16, H - playlist.offsetHeight - 40)}px`;
-    chatWin.style.left = `${W - chatWin.offsetWidth - 16}px`;
-    chatWin.style.top = '16px';
-  }
+  const pad = 14;
+  clampWin(info, pad, pad);
+  clampWin(playlist, pad, H - playlist.offsetHeight - pad);
+  clampWin(chatWin, W - chatWin.offsetWidth - pad, pad);
+  clampWin(controls, W - controls.offsetWidth - pad, H - controls.offsetHeight - pad);
 };
 place();
-focus(wins[0]);
-window.addEventListener('resize', () => { if (wide() && !desktop.dataset.moved) place(); });
-desktop.addEventListener('pointerdown', (e) => {
-  if ((e.target as HTMLElement).closest('.win-title')) desktop.dataset.moved = '1';
+focus(wins[3]);
+window.addEventListener('resize', () => {
+  if (!wide()) return;
+  if (!desktop.dataset.moved) place();
+  else wins.forEach((w) => { if (!w.hidden) clampWin(w); });
 });
 
 /* ---------- the 3D stereo ---------- */
