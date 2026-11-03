@@ -427,7 +427,7 @@ const between = (win: HTMLElement, x: number, above: HTMLElement | null, below: 
   clampWin(win, x, bottom - top >= win.offsetHeight ? top : bottom - win.offsetHeight);
 };
 
-// Starting layout: about, listeners and playlist on the left; chat, recently played and controls on the right.
+// Starting layout: chat, listeners and playlist on the left; about, recently played and controls on the right.
 const place = () => {
   if (!wide()) return;
   const W = desktop.clientWidth;
@@ -439,12 +439,12 @@ const place = () => {
   const chatWin = byId('w-chat');
   const recent = byId('w-recent');
   const controls = byId('w-controls');
-  if (info) clampWin(info, p, p);
+  if (chatWin) clampWin(chatWin, p, p);
   if (playlist) clampWin(playlist, p, H - playlist.offsetHeight - p);
-  if (listen) between(listen, p, info, playlist);
-  if (chatWin) clampWin(chatWin, W - chatWin.offsetWidth - p, p);
+  if (listen) between(listen, p, chatWin, playlist);
+  if (info) clampWin(info, W - info.offsetWidth - p, p);
   if (controls) clampWin(controls, W - controls.offsetWidth - p, H - controls.offsetHeight - p);
-  if (recent) between(recent, W - recent.offsetWidth - p, chatWin, controls);
+  if (recent) between(recent, W - recent.offsetWidth - p, info, controls);
 };
 place();
 focus($('w-controls'));
