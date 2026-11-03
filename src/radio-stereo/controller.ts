@@ -1,7 +1,10 @@
 // State and sound for the stereo. The 3D scene and the HTML controls both talk to this.
 import { EQ_BANDS, EQ_ORDER, EQ_PRESETS, type Action, type EqPresetName, type Source } from './layout';
 
-export type Track = { title: string; artist: string; album: string; src: string };
+export type Track = { title: string; artist: string; album: string; src: string; duration?: number };
+
+/** Where a shared-clock playlist is right now: which track and how many seconds into it. */
+export type SchedulePoint = { index: number; offset: number; startedAt: number };
 
 export type StereoState = {
   power: boolean;
@@ -49,10 +52,17 @@ export class StereoController {
 
   /** True when playing a live radio stream instead of separate files. */
   readonly stream: boolean;
+  /** Start of the shared clock (ms). When set, the playlist loops forever and everyone hears the same moment. */
+  readonly epoch: number | null;
+  /** Radio behaviour: no pause, no skipping, only tune in, mute and volume. */
+  readonly radio: boolean;
+  private syncTimer = 0;
 
-  constructor(tracks: Track[], options: { stream?: boolean } = {}) {
+  constructor(tracks: Track[], options: { stream?: boolean; epoch?: number } = {}) {
     this.tracks = tracks;
     this.stream = Boolean(options.stream);
+    this.epoch = options.epoch ?? null;
+    this.radio = this.stream || this.epoch !== null;
     this.state = {
       power: true, playing: false, source: 'phono', track: 0, position: 0, duration: 0,
       volume: 0.7, muted: false, loudness: false, eqPreset: 'FLAT', eqOn: true,
@@ -150,12 +160,62 @@ export class StereoController {
     if (this.ctx?.state === 'suspended') await this.ctx.resume().catch(() => undefined);
     // a live stream always starts at the live point, not where it was paused
     if (this.stream && !this.state.playing) this.audio.src = this.tracks[0].src;
+    // a shared-clock playlist starts where everyone else is
+    if (this.epoch !== null) await this.syncToClock();
     try {
       await this.audio.play();
       this.patch({ playing: true, error: '', trayOpen: this.state.source === 'cd' ? false : this.state.trayOpen });
     } catch {
       this.patch({ playing: false, error: this.stream ? 'the radio is off air right now.' : 'this track could not be played.' });
     }
+  }
+
+  /** The track and position the shared clock points at, at time `now` (ms). */
+  scheduleAt(now = Date.now()): SchedulePoint {
+    const lengths = this.tracks.map((t) => t.duration ?? 0);
+    const total = lengths.reduce((a, b) => a + b, 0);
+    if (this.epoch === null || total <= 0) return { index: this.state.track, offset: this.state.position, startedAt: now };
+    let t = (((now - this.epoch) / 1000) % total + total) % total;
+    let index = 0;
+    while (t >= lengths[index]) { t -= lengths[index]; index++; }
+    return { index, offset: t, startedAt: now - t * 1000 };
+  }
+
+  /** Loads the right track and jumps to the right second, so this listener is in step with everyone. */
+  private async syncToClock(): Promise<void> {
+    const { index } = this.scheduleAt();
+    if (this.audio.src.indexOf(this.tracks[index].src) === -1 || index !== this.state.track) {
+      this.audio.src = this.tracks[index].src;
+      this.patch({ track: index, position: 0, duration: this.tracks[index].duration ?? 0 });
+    }
+    if (this.audio.readyState < 1) {
+      await new Promise<void>((resolve) => {
+        const done = () => { this.audio.removeEventListener('loadedmetadata', done); resolve(); };
+        this.audio.addEventListener('loadedmetadata', done);
+        this.audio.load();
+        setTimeout(done, 8000);
+      });
+    }
+    // the clock moved on while the file loaded
+    const fresh = this.scheduleAt();
+    if (fresh.index === index) this.audio.currentTime = fresh.offset;
+    else return this.syncToClock();
+    clearInterval(this.syncTimer);
+    this.syncTimer = window.setInterval(() => this.checkDrift(), 10000);
+  }
+
+  /** Before tuning in: let the stereo's displays show what the radio is playing right now. */
+  followClock() {
+    if (this.epoch === null || this.state.playing) return;
+    const { index, offset } = this.scheduleAt();
+    this.patch({ track: index, position: offset, duration: this.tracks[index].duration ?? 0 }, true);
+  }
+
+  /** Every few seconds: if this listener drifted from the clock (slow network, sleeping tab), catch up. */
+  private checkDrift() {
+    if (!this.state.playing || this.epoch === null) return;
+    const { index, offset } = this.scheduleAt();
+    if (index !== this.state.track || Math.abs(this.audio.currentTime - offset) > 3) void this.syncToClock();
   }
 
   private pause() {
@@ -188,6 +248,11 @@ export class StereoController {
   }
 
   private onEnded() {
+    if (this.epoch !== null) {
+      this.patch({ playing: true });
+      void this.syncToClock().then(() => this.audio.play().catch(() => undefined));
+      return;
+    }
     if (this.stream) {
       // the stream dropped: try to pick it up again
       this.patch({ playing: false });
@@ -210,6 +275,28 @@ export class StereoController {
 
   dispatch = (action: Action) => {
     const s = this.state;
+    if (this.radio) {
+      // a radio has no pause and no skipping: the first press tunes in, after that it's mute and volume
+      switch (action.type) {
+        case 'play':
+        case 'toggle':
+          if (!s.playing) { this.useSource(action.source); void this.play(); }
+          else this.patch({ muted: !s.muted });
+          return;
+        case 'pause':
+        case 'stop':
+          if (s.playing) this.patch({ muted: true });
+          return;
+        case 'next':
+        case 'prev':
+        case 'track':
+        case 'repeat':
+        case 'shuffle':
+          return;
+        default:
+          break;
+      }
+    }
     switch (action.type) {
       case 'play':
         this.useSource(action.source);
@@ -314,6 +401,7 @@ export class StereoController {
   get live() { return Boolean(this.ctx); }
 
   seek(seconds: number) {
+    if (this.radio) return;
     if (Number.isFinite(this.audio.duration)) {
       this.audio.currentTime = Math.max(0, Math.min(this.audio.duration, seconds));
       this.patch({ position: this.audio.currentTime });
@@ -333,6 +421,7 @@ export class StereoController {
   get time() { return this.audio.currentTime; }
 
   destroy() {
+    clearInterval(this.syncTimer);
     this.audio.pause();
     this.audio.src = '';
     void this.ctx?.close().catch(() => undefined);

@@ -512,3 +512,14 @@ button, input { font: inherit; color: inherit; }
   .task-tabs { display: none; }
   .win-listeners { order: -1; }
 }
+
+/* tune in + mute instead of play/pause/skip */
+.lcd-controls .w95.tune, .lcd-controls .w95.mute { width: auto; padding: 0 8px; font-size: 9px; letter-spacing: 0.08em; white-space: nowrap; }
+.lcd-controls .w95.tune[aria-pressed='true'] { color: #0a5a00; }
+.lcd-controls .w95.mute[aria-pressed='true'] { color: #b00000; }
+.playlist-list li.row { display: flex; gap: 8px; padding: 1px 8px; color: var(--green); font-size: 13px; }
+.playlist-list li.row[aria-current='true'] { background: var(--navy); color: #fff; }
+.playlist-list li.row .d { opacity: 0.6; }
+.lcd-controls { flex-wrap: wrap; row-gap: 6px; }
+.lcd-vol { flex: 1 1 110px; justify-content: flex-end; }
+.lcd-vol input { flex: 1; min-width: 60px; max-width: 120px; width: auto; }

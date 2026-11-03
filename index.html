@@ -39,7 +39,7 @@
           <p>From top to bottom:</p>
           <p class="note-list">- turntable<br />- tuner<br />- amplifier<br />- graphic equalizer<br />- double cassette deck<br />- CD player<br />+ two speakers</p>
           <p>Open the lid, the cassette doors and the CD tray, change the EQ preset or turn the volume knob. CONTROLS.EXE does the basics if you'd rather click a window.</p>
-          <p>Until radio thanh goes live it plays a few test tapes. After launch everyone will hear the same thing at the same time.</p>
+          <p>It's a radio, so there's no pause and no skipping. It plays non-stop, and everyone who tunes in hears the same song at the same second.</p>
         </div>
         <footer class="win-status"><span>Ln 1, Col 1</span><span>thanh</span></footer>
       </section>
@@ -162,9 +162,8 @@
           <div class="lcd-progress" aria-hidden="true"><span id="progress"></span></div>
           <p class="lcd-next" id="lcd-next"></p>
           <div class="lcd-controls" role="group" aria-label="Playback">
-            <button type="button" class="w95" data-action="prev" aria-label="Previous">|&lt;</button>
-            <button type="button" class="w95" data-action="toggle" id="play" aria-label="Play">&#9654;</button>
-            <button type="button" class="w95" data-action="next" aria-label="Next">&gt;|</button>
+            <button type="button" class="w95 tune" id="play">&#9654; TUNE IN</button>
+            <button type="button" class="w95 mute" id="mute" aria-pressed="false" disabled>MUTE</button>
             <label class="lcd-vol"><span>VOL</span><input type="range" min="0" max="1" step="0.01" id="volume" /></label>
           </div>
         </div>

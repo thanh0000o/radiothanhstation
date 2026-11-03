@@ -4,13 +4,31 @@ A 3D hi-fi you can play in the browser: turntable, tuner, amplifier, graphic equ
 
 Every button works. The record spins and the tonearm follows the track, the equalizer presets change the sound, the woofers move with the bass, and the lid, cassette doors and CD tray open.
 
-## Coming soon and the pin
+## How the radio works now
 
-Until the radio launches, `/` is the radio desktop in the style of the original thanhlambeets.com (`index.html`, `src/desk.ts`, `src/desk.css`): a ticker on top, the stereo in a RADIO_THANH.EXE window, a playlist, a chat that opens at launch and a taskbar. The stereo itself lives at `/station` (`station.html`) behind a pin (`src/gate.ts`). The pin is read from the `VITE_RADIO_PIN` environment variable at build time, so set it in Vercel and not in the code. In `npm run dev` without a pin the stereo opens straight away. The pin only keeps casual visitors out; anyone who digs through the page code can still find the stereo.
+The front page is a radio: there's no pause and no skipping, only TUNE IN, MUTE and the volume.
+Without a streaming server, the playlist in `public/music` loops forever on a shared clock (`RADIO_EPOCH` in `src/tracks.ts`).
+Every visitor works out from that clock which song is on and how far in it is, so everyone who tunes in hears the same song at the same second. If someone's connection lags, the page catches up by itself every 10 seconds.
+
+### Adding music
+
+1. Put the audio files in `public/music`. They play in alphabetical order, so start the names with `01-`, `02-` and so on.
+2. Run `npm run playlist`. It reads the title, artist and exact length of every file and writes `src/playlist.json`.
+3. Commit and push.
+
+Use files you have the rights to. Spotify can't be used as a source: its terms don't allow rebroadcasting and its API doesn't give out audio.
+
+### Listener counter
+
+`api/listeners.ts` is a small Vercel function. Tuned-in visitors send a heartbeat every 25 seconds and the count is everyone heard from in the last minute. It needs a free Upstash Redis database: in Vercel open the project, Storage, add Upstash for Redis and connect it to this project. Vercel then sets the `KV_REST_API_URL` and `KV_REST_API_TOKEN` variables. Until then the page shows `--`.
+
+### The stereo behind a pin
+
+`/station` still shows only the stereo behind a pin (`src/gate.ts`), read from the `VITE_RADIO_PIN` environment variable at build time.
 
 ## Going live with AzuraCast
 
-The page already knows how to talk to AzuraCast. Until it is set up, it runs in test mode: the test tapes, a playlist you can click, and a listener count of "just you".
+When AzuraCast is ready, the page switches from the shared-clock playlist to the real stream.
 
 To go live:
 

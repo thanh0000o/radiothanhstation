@@ -1,17 +1,18 @@
 import './desk.css';
 import { StereoController, type Track } from './radio-stereo/controller';
 import type { Source } from './radio-stereo/layout';
-import { tracks } from './tracks';
+import { tracks, RADIO_EPOCH } from './tracks';
 import { isLive, defaultStreamUrl, watchStation, offline, type StationState } from './station';
 import { loadWeather, describe, glyph } from './weather';
 
 // Same terminal green as the original thanhlambeets.com, used for the neon displays.
 const NEON = '#39ff14';
 
-// Test mode: the test tapes as a playlist. Live mode: one endless track, the AzuraCast stream.
+// Without AzuraCast: the playlist loops on a shared clock, so everyone hears the same song at the same second.
+// With AzuraCast (see station.ts): one endless track, the station's stream.
 const controller = isLive
   ? new StereoController([{ title: 'radio thanh', artist: 'live from brussels', album: 'radio thanh', src: defaultStreamUrl }], { stream: true })
-  : new StereoController(tracks);
+  : new StereoController(tracks, { epoch: RADIO_EPOCH });
 let station: StationState = offline();
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -24,26 +25,33 @@ const clock = (seconds: number) => {
 };
 const songName = (t: { artist: string; title: string }) => (t.artist ? `${t.artist} - ${t.title}` : t.title);
 
-/* ---------- playlist (test mode only; a live radio has no playlist to pick from) ---------- */
+/* ---------- playlist: read-only, it's a radio (gone completely with AzuraCast) ---------- */
 const playlistWin = $('w-playlist');
-let rows: HTMLButtonElement[] = [];
+let rows: HTMLLIElement[] = [];
 if (isLive) {
   playlistWin.remove();
 } else {
   const list = $<HTMLOListElement>('playlist');
   rows = controller.tracks.map((track, index) => {
     const li = document.createElement('li');
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.innerHTML = '<span class="n"></span><span class="t"></span>';
-    (button.firstElementChild as HTMLSpanElement).textContent = `${index + 1}.`;
-    (button.lastElementChild as HTMLSpanElement).textContent = songName(track);
-    button.addEventListener('click', () => controller.dispatch({ type: 'track', index }));
-    li.append(button);
+    li.className = 'row';
+    const n = document.createElement('span');
+    n.className = 'n';
+    n.textContent = `${index + 1}.`;
+    const t = document.createElement('span');
+    t.className = 't';
+    t.textContent = songName(track);
+    const d = document.createElement('span');
+    d.className = 'd';
+    d.textContent = clock(track.duration ?? 0);
+    li.append(n, t, d);
     list.append(li);
-    return button;
+    return li;
   });
-  $('track-count').textContent = `${controller.tracks.length} tracks`;
+  const total = controller.tracks.reduce((a, t) => a + (t.duration ?? 0), 0);
+  $('track-count').textContent = `${controller.tracks.length} tracks \u00b7 ${Math.floor(total / 3600)}h${pad2(Math.round((total % 3600) / 60))} loop`;
+  (playlistWin.querySelector('.win-status span') as HTMLElement).textContent = 'non-stop';
+  (playlistWin.querySelector('.playlist-head') as HTMLElement).textContent = 'ON ROTATION';
 }
 
 /* ---------- what is playing, in one place for both modes ---------- */
@@ -61,15 +69,25 @@ const now = (): Now => {
       next: station.next ? `next: ${songName(station.next)}` : '',
     };
   }
-  const track = controller.tracks[s.track];
-  const following = controller.tracks[(s.track + 1) % controller.tracks.length];
-  return { name: songName(track), art: '', elapsed: s.position, duration: s.duration, next: `next: ${songName(following)}` };
+  // shared clock: show where the radio is, whether or not this visitor tuned in yet
+  const point = controller.scheduleAt();
+  const index = s.playing ? s.track : point.index;
+  const track = controller.tracks[index];
+  const following = controller.tracks[(index + 1) % controller.tracks.length];
+  return {
+    name: songName(track), art: '',
+    elapsed: s.playing ? s.position : point.offset,
+    duration: track.duration ?? s.duration,
+    next: `next: ${songName(following)}`,
+  };
 };
 
-/** Listener count: from AzuraCast when live; in test mode it's just you, if you're listening. */
-const listeners = () => (isLive ? station.listeners : controller.state.playing ? 1 : 0);
-/** off | test | auto (automatic playlist) | live (a DJ is on) */
-const airState = () => (!isLive ? 'test' : !station.online ? 'off' : station.onAir ? 'live' : 'auto');
+/** Listener count: from AzuraCast, or from our own counter (/api/listeners). null = no counter connected yet. */
+let counted: number | null = null;
+const listeners = () => (isLive ? station.listeners : counted);
+const countText = (n: number | null, width = 0) => (n === null ? '--' : String(n).padStart(width, '0'));
+/** off | auto (non-stop playlist) | live (a DJ is on) */
+const airState = () => (!isLive ? 'auto' : !station.online ? 'off' : station.onAir ? 'live' : 'auto');
 
 /* ---------- ticker ---------- */
 const tickerA = $('ticker-a');
@@ -79,11 +97,11 @@ const setTicker = (n: Now) => {
   const air = airState();
   const parts = [
     'RADIO THANH',
-    air === 'test' ? 'COMING SOON' : air === 'live' ? `ON AIR: ${station.dj.toUpperCase() || 'LIVE DJ'}` : air === 'auto' ? 'NON-STOP' : 'OFF AIR',
+    air === 'live' ? `ON AIR: ${station.dj.toUpperCase() || 'LIVE DJ'}` : air === 'auto' ? 'NON-STOP' : 'OFF AIR',
     `NOW PLAYING: ${n.name.toUpperCase()}`,
-    `LISTENERS: ${listeners()}`,
+    `LISTENERS: ${countText(listeners())}`,
     'LIVE FROM BRUSSELS',
-    air === 'test' ? 'CHAT OPENS AT LAUNCH' : 'SAY HI IN THE CHAT',
+    'TUNE IN AND HEAR WHAT EVERYONE HEARS',
     'PORTFOLIO: THANHLAMBEETSTWEE.COM',
   ];
   const text = parts.join('  •  ') + '  •  ';
@@ -101,6 +119,7 @@ const lcdNext = $('lcd-next');
 const progress = $('progress');
 const cover = $('cover');
 const play = $<HTMLButtonElement>('play');
+const mute = $<HTMLButtonElement>('mute');
 const volume = $<HTMLInputElement>('volume');
 const error = $('error');
 const lamp = $('lamp');
@@ -110,12 +129,6 @@ const listenersNote = $('listeners-note');
 const trayDot = $('tray-dot');
 const trayListeners = $('tray-listeners-text');
 
-if (isLive) {
-  document.querySelectorAll<HTMLButtonElement>('[data-action="prev"], [data-action="next"]').forEach((b) => {
-    b.disabled = true;
-    b.title = 'this is a live radio: everyone hears the same thing';
-  });
-}
 
 let coverArt = '-';
 const render = () => {
@@ -131,14 +144,18 @@ const render = () => {
     cover.classList.toggle('has-art', Boolean(n.art));
     cover.style.backgroundImage = n.art ? `url("${n.art.replace(/"/g, '%22')}")` : '';
   }
-  const where = isLive ? (s.playing ? 'TUNED IN' : 'PRESS PLAY') : s.source.toUpperCase();
-  lcdState.textContent = !s.power ? 'STANDBY'
-    : air === 'off' ? 'OFF AIR'
-    : s.playing ? `${air === 'live' ? 'LIVE' : 'PLAYING'} · ${where}` : `PAUSED · ${where}`;
-  play.innerHTML = s.playing ? '&#10073;&#10073;' : '&#9654;';
-  play.setAttribute('aria-label', s.playing ? 'Pause' : 'Play');
+  lcdState.textContent = air === 'off' ? 'OFF AIR'
+    : !s.playing ? 'PRESS TUNE IN'
+    : s.muted ? 'MUTED'
+    : air === 'live' ? `LIVE \u00b7 ${(station.dj || 'dj').toUpperCase()}` : 'ON AIR \u00b7 NON-STOP';
+  play.innerHTML = s.playing ? '&#9679; TUNED IN' : '&#9654; TUNE IN';
   play.setAttribute('aria-pressed', String(s.playing));
-  rows.forEach((row, i) => row.setAttribute('aria-current', String(i === s.track)));
+  play.disabled = s.playing;
+  mute.disabled = !s.playing;
+  mute.textContent = s.muted ? 'UNMUTE' : 'MUTE';
+  mute.setAttribute('aria-pressed', String(s.muted));
+  const current = s.playing ? s.track : controller.scheduleAt().index;
+  rows.forEach((row, i) => row.setAttribute('aria-current', String(i === current)));
   document.querySelectorAll<HTMLButtonElement>('[data-source]').forEach((b) => {
     b.setAttribute('aria-pressed', String(b.dataset.source === s.source));
   });
@@ -148,21 +165,19 @@ const render = () => {
   const count = listeners();
   lamp.dataset.state = air;
   trayDot.dataset.state = air;
-  lampText.textContent = air === 'live' ? `ON AIR · ${(station.dj || 'live dj').toUpperCase()}`
-    : air === 'auto' ? 'NON-STOP' : air === 'test' ? 'TEST TAPES' : 'OFF AIR';
-  listenersNum.textContent = String(count).padStart(3, '0');
-  listenersNote.textContent = air === 'test' ? (count ? 'test mode · just you' : 'test mode · press play') : 'hear what i hear';
-  trayListeners.textContent = `${count} listening`;
+  lampText.textContent = air === 'live' ? `ON AIR \u00b7 ${(station.dj || 'live dj').toUpperCase()}`
+    : air === 'auto' ? 'NON-STOP' : 'OFF AIR';
+  listenersNum.textContent = countText(count, 3);
+  listenersNote.textContent = count === null ? 'counter not connected yet' : 'hear what i hear';
+  trayListeners.textContent = `${countText(count)} listening`;
   setTicker(n);
 };
 controller.subscribe(render);
 render();
 setInterval(render, 1000);
 
-document.querySelectorAll<HTMLButtonElement>('[data-action]').forEach((button) => {
-  const type = button.dataset.action as 'prev' | 'next' | 'toggle';
-  button.addEventListener('click', () => controller.dispatch({ type }));
-});
+play.addEventListener('click', () => controller.dispatch({ type: 'play' }));
+mute.addEventListener('click', () => controller.dispatch({ type: 'mute' }));
 document.querySelectorAll<HTMLButtonElement>('[data-source]').forEach((button) => {
   button.addEventListener('click', () => controller.dispatch({ type: 'source', source: button.dataset.source as Source }));
 });
@@ -209,8 +224,8 @@ const chatLine = (who: string, text: string, at = new Date(), bot = false) => {
 const t0 = Date.now();
 [
   [3, 'welcome to radio thanh :)'],
-  [2, isLive ? 'press play on the stereo or in CONTROLS.EXE to tune in' : 'the station is still being built. press play on the stereo to hear the test tapes'],
-  [1, isLive ? 'the chat is almost ready, until then the bot keeps you posted' : 'the chat opens when we go live. until then you can find me on my portfolio'],
+  [2, 'press TUNE IN and you hear the same song as everyone else, at the same second'],
+  [1, 'the chat is almost ready, until then the bot keeps you posted'],
 ].forEach(([ago, text]) => chatLine('thanh', text as string, new Date(t0 - (ago as number) * 60000)));
 
 let lastAnnounced = '';
@@ -220,19 +235,50 @@ const announce = (name: string) => {
   chatLine('radio-bot', `now playing "${name}"`, new Date(), true);
 };
 
-/* test mode: log what you play yourself */
-const played: Line[] = [];
-let lastLogged = -1;
+/* shared clock: the history is the same for everyone, worked out from the clock */
 if (!isLive) {
+  let lastIndex = -1;
+  const scheduleHistory = () => {
+    const point = controller.scheduleAt();
+    if (point.index === lastIndex) return;
+    lastIndex = point.index;
+    const lines: Line[] = [];
+    let at = point.startedAt;
+    let i = point.index;
+    for (let n = 0; n < 8; n++) {
+      i = (i - 1 + controller.tracks.length) % controller.tracks.length;
+      at -= (controller.tracks[i].duration ?? 0) * 1000;
+      lines.push({ at, name: songName(controller.tracks[i]), art: '' });
+    }
+    showRecent(lines);
+    announce(songName(controller.tracks[point.index]));
+  };
+  scheduleHistory();
+  setInterval(() => { controller.followClock(); scheduleHistory(); }, 1000);
+}
+
+/* listener counter: a heartbeat while tuned in, a look at the count otherwise */
+if (!isLive) {
+  const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
+  const ask = async (method: 'GET' | 'POST') => {
+    try {
+      const res = await fetch('/api/listeners', method === 'POST'
+        ? { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }) }
+        : { cache: 'no-store' });
+      const data = res.ok ? await res.json() as { listeners: number | null } : { listeners: null };
+      counted = typeof data.listeners === 'number' ? data.listeners : null;
+    } catch { counted = null; }
+    render();
+  };
+  let tuned = false;
+  const beat = () => void ask(controller.state.playing ? 'POST' : 'GET');
+  beat();
+  setInterval(beat, 25000);
   controller.subscribe(() => {
-    const s = controller.state;
-    if (!s.playing || s.track === lastLogged) return;
-    lastLogged = s.track;
-    const name = songName(controller.tracks[s.track]);
-    played.unshift({ at: Date.now(), name, art: '' });
-    played.length = Math.min(played.length, 8);
-    showRecent(played);
-    announce(name);
+    if (controller.state.playing && !tuned) { tuned = true; void ask('POST'); }
+  });
+  addEventListener('pagehide', () => {
+    if (tuned) void fetch(`/api/listeners?id=${id}`, { method: 'DELETE', keepalive: true }).catch(() => undefined);
   });
 }
 
