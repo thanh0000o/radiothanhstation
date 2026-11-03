@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="radio thanh, a 3D stereo you can play." />
+    <meta name="robots" content="noindex" />
+    <title>radio thanh</title>
+  </head>
+  <body>
+    <form class="gate" id="gate" hidden>
+      <span>{radio thanh}</span>
+      <label class="mute" for="pin">pin</label>
+      <input id="pin" type="password" inputmode="numeric" autocomplete="off" required />
+      <button type="submit">{enter}</button>
+      <p class="radio-error" id="gate-error"></p>
+    </form>
+
+    <main class="radio" id="radio" hidden>
+      <div class="radio-stage" id="stage">
+        <p class="radio-note" id="note">warming up the stereo…</p>
+      </div>
+
+      <header class="radio-top">
+        <span>{radio thanh}</span>
+        <a href="https://thanhlambeetstwee.com" rel="noopener">{thanh lambeets}</a>
+      </header>
+
+      <section class="radio-panel" aria-label="Radio controls">
+        <p class="radio-caption mute">Drag to look around, every button works.</p>
+        <div class="radio-now" aria-live="polite">
+          <span id="now-title"></span>
+          <span class="mute" id="now-meta"></span>
+        </div>
+        <div class="radio-controls" role="group" aria-label="Playback">
+          <button type="button" data-action="prev">{prev}</button>
+          <button type="button" data-action="toggle" id="play">{play}</button>
+          <button type="button" data-action="next">{next}</button>
+        </div>
+        <div class="radio-controls" role="group" aria-label="Source">
+          <button type="button" data-source="phono">{phono}</button>
+          <button type="button" data-source="tuner">{tuner}</button>
+          <button type="button" data-source="cd">{cd}</button>
+          <button type="button" data-source="tape">{tape}</button>
+        </div>
+        <label class="radio-volume">
+          <span class="mute">volume</span>
+          <input type="range" min="0" max="1" step="0.01" id="volume" />
+        </label>
+        <p class="radio-error" role="alert" id="error"></p>
+      </section>
+
+      <p class="radio-hover" id="hover" aria-hidden="true"></p>
+    </main>
+    <script type="module" src="/src/gate.ts"></script>
+  </body>
+</html>

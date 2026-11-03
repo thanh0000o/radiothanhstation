@@ -128,3 +128,63 @@ body {
   .radio-panel { left: 12px; right: 12px; bottom: 12px; max-width: none; gap: 6px; }
   .radio-caption, .radio-hover { display: none; }
 }
+
+/* coming soon page */
+.soon { position: relative; height: 100dvh; overflow: hidden; }
+.soon-center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  padding: 0 var(--pad);
+  text-align: center;
+}
+.soon-title { margin: 0; font: inherit; font-family: 'Eurostile', var(--font); font-size: 28px; letter-spacing: 0.04em; }
+.soon-dot {
+  width: 8px;
+  height: 8px;
+  margin: 0 0 10px;
+  border-radius: 50%;
+  background: var(--highlight, #00ffff);
+  box-shadow: 0 0 10px var(--highlight, #00ffff);
+  animation: soon-blink 2.4s ease-in-out infinite;
+}
+@keyframes soon-blink { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .soon-dot { animation: none; } }
+.soon-foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 14px;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 var(--pad);
+}
+.soon-foot a { color: var(--mute); text-decoration: none; }
+.soon-foot a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+
+/* pin gate in front of the stereo */
+.gate {
+  height: 100dvh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  padding: 0 var(--pad);
+}
+.gate[hidden] { display: none; }
+.gate input {
+  width: 120px;
+  border: 0;
+  border-bottom: 1px solid var(--ink);
+  background: none;
+  padding: 2px 0;
+  font: inherit;
+  text-align: center;
+  letter-spacing: 0.3em;
+}
+.gate input:focus-visible { outline: none; border-bottom-width: 2px; }
+.gate button { appearance: none; border: 0; background: none; padding: 0; font: inherit; color: var(--ink); cursor: pointer; }
+.gate button:hover, .gate button:focus-visible { text-decoration: underline; text-underline-offset: 2px; outline: none; }

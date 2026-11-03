@@ -3,46 +3,27 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="description" content="radio thanh, a 3D stereo you can play." />
-    <title>radio thanh</title>
+    <meta name="description" content="radio thanh, coming soon." />
+    <title>radio thanh · coming soon</title>
   </head>
   <body>
-    <main class="radio">
-      <div class="radio-stage" id="stage">
-        <p class="radio-note" id="note">warming up the stereo…</p>
-      </div>
-
+    <main class="soon">
       <header class="radio-top">
         <span>{radio thanh}</span>
         <a href="https://thanhlambeetstwee.com" rel="noopener">{thanh lambeets}</a>
       </header>
 
-      <section class="radio-panel" aria-label="Radio controls">
-        <p class="radio-caption mute">Drag to look around, every button works.</p>
-        <div class="radio-now" aria-live="polite">
-          <span id="now-title"></span>
-          <span class="mute" id="now-meta"></span>
-        </div>
-        <div class="radio-controls" role="group" aria-label="Playback">
-          <button type="button" data-action="prev">{prev}</button>
-          <button type="button" data-action="toggle" id="play">{play}</button>
-          <button type="button" data-action="next">{next}</button>
-        </div>
-        <div class="radio-controls" role="group" aria-label="Source">
-          <button type="button" data-source="phono">{phono}</button>
-          <button type="button" data-source="tuner">{tuner}</button>
-          <button type="button" data-source="cd">{cd}</button>
-          <button type="button" data-source="tape">{tape}</button>
-        </div>
-        <label class="radio-volume">
-          <span class="mute">volume</span>
-          <input type="range" min="0" max="1" step="0.01" id="volume" />
-        </label>
-        <p class="radio-error" role="alert" id="error"></p>
+      <section class="soon-center">
+        <p class="soon-dot" aria-hidden="true"></p>
+        <h1 class="soon-title">radio thanh</h1>
+        <p class="mute">coming soon</p>
       </section>
 
-      <p class="radio-hover" id="hover" aria-hidden="true"></p>
+      <footer class="soon-foot mute">
+        <span>&copy; 2000-2026</span>
+        <a href="https://thanhlambeetstwee.com" rel="noopener">{portfolio}</a>
+      </footer>
     </main>
-    <script type="module" src="/src/main.ts"></script>
+    <script type="module" src="/src/soon.ts"></script>
   </body>
 </html>
