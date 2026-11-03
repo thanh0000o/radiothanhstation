@@ -100,9 +100,9 @@ const fragmentShader = /* glsl */ `
     vec3 col = vec3(red, g.g, blue) / max(a, 0.02);
 
     // neon glow from the blurred levels of the buffer
-    vec3 bloom = max(textureLod(tScene, uvG, 2.0).rgb - 0.75, 0.0) * 0.7
-               + max(textureLod(tScene, uvG, 3.5).rgb - 0.4, 0.0) * 0.9
-               + max(textureLod(tScene, uvG, 5.0).rgb - 0.22, 0.0) * 0.8;
+    // only the neon displays (far brighter than white) glow; white plastic, the CD and the record label stay clean
+    vec3 bloom = max(textureLod(tScene, uvG, 1.5).rgb - 1.4, 0.0) * 0.55
+               + max(textureLod(tScene, uvG, 3.0).rgb - 1.2, 0.0) * 0.45;
     col += min(bloom * glow, vec3(1.6));
 
     vec3 mapped = aces(col);
@@ -145,9 +145,9 @@ export class LensPass {
         halfFov: { value: HALF },
         exposure: { value: 1.0 },
         scanPeriod: { value: 3 },
-        scanStrength: { value: 0.13 },
-        glow: { value: 1.35 },
-        aberration: { value: 0.007 },
+        scanStrength: { value: 0.07 },
+        glow: { value: 1.1 },
+        aberration: { value: 0.002 },
         dither: { value: 0.55 },
         page: { value: new THREE.Color(1, 1, 1) },
       },
