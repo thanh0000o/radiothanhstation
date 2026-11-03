@@ -736,7 +736,8 @@ export const createStereoScene = async (
     }
     for (const d of displays) {
       const tape = d.live.def.id === 'tapeA' || d.live.def.id === 'tapeB';
-      d.mat.color.setScalar((tape ? 1.15 : NEON) * d.flicker.value(now, flickerOn && s.power));
+      // the cassette windows show the tapes themselves, so they don't flicker; the real displays do
+      d.mat.color.setScalar(tape ? 1.15 : NEON * d.flicker.value(now, flickerOn && s.power));
     }
 
     if (now - lastPaint > 33) {
