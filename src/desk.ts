@@ -100,7 +100,7 @@ const setTicker = (n: Now) => {
     air === 'live' ? `ON AIR: ${station.dj.toUpperCase() || 'LIVE DJ'}` : air === 'auto' ? 'NON-STOP' : 'OFF AIR',
     `NOW PLAYING: ${n.name.toUpperCase()}`,
     `LISTENERS: ${countText(listeners())}`,
-    'LIVE FROM BRUSSEL BELGIUM',
+    'LIVE FROM BRUSSELS - BELGIUM',
     'PORTFOLIO: THANHLAMBEETSTWEE.COM',
   ];
   const text = parts.join('  •  ') + '  •  ';
