@@ -78,21 +78,35 @@ const faceBox = (
 
 /** Neon tubes never burn perfectly steady: mostly calm, now and then a short stutter. */
 class Flicker {
+  // Old vacuum fluorescent displays: now and then a display stutters for a moment,
+  // sometimes it drops out almost completely. Worked out per second, so it doesn't
+  // depend on how often the stereo is redrawn.
   private until = 0;
   private next = 0;
   private level = 1;
+  private last = 0;
+  private deep = false;
   value(now: number, enabled: boolean) {
     if (!enabled) return 1;
-    if (now > this.until && Math.random() < 0.0016) this.until = now + 120 + Math.random() * 420;
+    const dt = this.last ? Math.min(0.5, (now - this.last) / 1000) : 0;
+    this.last = now;
+    // about once every 5 seconds per display
+    if (now > this.until && Math.random() < 1 - Math.exp(-0.2 * dt)) {
+      this.deep = Math.random() < 0.3;
+      this.until = now + (this.deep ? 80 + Math.random() * 220 : 150 + Math.random() * 650);
+    }
     if (now < this.until) {
       if (now > this.next) {
-        this.level = Math.random() < 0.45 ? 0.18 + Math.random() * 0.3 : 0.75 + Math.random() * 0.3;
-        this.next = now + 30 + Math.random() * 70;
+        this.level = this.deep
+          ? (Math.random() < 0.7 ? 0.03 + Math.random() * 0.1 : 0.6 + Math.random() * 0.3)
+          : (Math.random() < 0.5 ? 0.15 + Math.random() * 0.35 : 0.75 + Math.random() * 0.3);
+        this.next = now + 25 + Math.random() * 70;
       }
       return this.level;
     }
-    return 0.97 + Math.random() * 0.05;
+    return 0.95 + Math.random() * 0.07;
   }
+}
 }
 
 export const createStereoScene = async (
