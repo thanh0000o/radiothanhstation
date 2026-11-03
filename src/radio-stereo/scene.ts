@@ -147,14 +147,35 @@ export const createStereoScene = async (
   /* ---------- materials ---------- */
   const atlasCanvas = await buildAtlas();
   const atlas = canvasTexture(atlasCanvas, renderer);
-  const faceMat = new THREE.MeshStandardMaterial({ map: atlas, roughness: 0.5, metalness: 0.1 });
+  // the printed lettering gives off a little light, so it picks up a faint glow through the lens
+  const inkCanvas = document.createElement('canvas');
+  inkCanvas.width = atlasCanvas.width;
+  inkCanvas.height = atlasCanvas.height;
+  {
+    const ictx = inkCanvas.getContext('2d', { willReadFrequently: true })!;
+    ictx.drawImage(atlasCanvas, 0, 0);
+    const img = ictx.getImageData(0, 0, inkCanvas.width, inkCanvas.height);
+    const px = img.data;
+    for (let i = 0; i < px.length; i += 4) {
+      const luma = 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
+      // keep only light print (ink, logos, coloured labels); the dark panels stay unlit
+      const k = Math.min(1, Math.max(0, (luma - 105) / 90));
+      px[i] *= k; px[i + 1] *= k; px[i + 2] *= k;
+    }
+    ictx.putImageData(img, 0, 0);
+  }
+  const ink = canvasTexture(inkCanvas, renderer);
+  const faceMat = new THREE.MeshStandardMaterial({
+    map: atlas, roughness: 0.5, metalness: 0.1,
+    emissive: 0xffffff, emissiveMap: ink, emissiveIntensity: 0.5,
+  });
   const plasticMat = new THREE.MeshStandardMaterial({ color: 0x2b2c30, roughness: 0.45, metalness: 0.12 });
   const caseMat = new THREE.MeshStandardMaterial({ color: 0x26272a, roughness: 0.38, metalness: 0.2 });
   const footMat = new THREE.MeshStandardMaterial({ color: 0x0f1012, roughness: 0.85 });
   const silverMat = new THREE.MeshStandardMaterial({ color: 0xc4c7cc, roughness: 0.24, metalness: 1, envMapIntensity: 0.8 });
   const darkMat = new THREE.MeshStandardMaterial({ color: 0x151618, roughness: 0.45, metalness: 0.3 });
 
-  const disposables: { dispose: () => void }[] = [envTex, pmrem, atlas, faceMat, plasticMat, caseMat, footMat, silverMat, darkMat, lens, ground.geometry, ground.material];
+  const disposables: { dispose: () => void }[] = [envTex, pmrem, atlas, ink, faceMat, plasticMat, caseMat, footMat, silverMat, darkMat, lens, ground.geometry, ground.material];
   const bag = <T extends { dispose: () => void }>(item: T) => { disposables.push(item); return item; };
 
   const root = new THREE.Group();
