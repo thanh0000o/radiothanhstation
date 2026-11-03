@@ -100,7 +100,7 @@ const setTicker = (n: Now) => {
     air === 'live' ? `ON AIR: ${station.dj.toUpperCase() || 'LIVE DJ'}` : air === 'auto' ? 'NON-STOP' : 'OFF AIR',
     `NOW PLAYING: ${n.name.toUpperCase()}`,
     `LISTENERS: ${countText(listeners())}`,
-    'LIVE FROM BRUSSELS',
+    'LIVE FROM BRUSSEL BELGIUM',
     'PORTFOLIO: THANHLAMBEETSTWEE.COM',
   ];
   const text = parts.join('  •  ') + '  •  ';
@@ -428,8 +428,16 @@ wins.forEach((win) => {
 });
 
 // when a window grows (cover art, longer titles), keep it inside the screen
+// When a window changes size (fonts loading, a longer title, the cover art), redo the
+// starting layout as long as nobody moved a window yet; otherwise just keep it on screen.
+let relayout = 0;
 const grow = new ResizeObserver((entries) => {
   if (!wide()) return;
+  if (!desktop.dataset.moved) {
+    cancelAnimationFrame(relayout);
+    relayout = requestAnimationFrame(() => place());
+    return;
+  }
   entries.forEach((e) => { const w = e.target as HTMLElement; if (!w.hidden) clampWin(w); });
 });
 wins.forEach((w) => grow.observe(w));
@@ -437,22 +445,34 @@ wins.forEach((w) => grow.observe(w));
 $('tray-listeners').addEventListener('click', () => show($('w-listeners')));
 $('tray-weather').addEventListener('click', () => toggle($('w-weather')));
 
-// Starting layout (Gerrit's): chat top left; controls, recently played and listeners down the bottom left.
+// Starting layout (Gerrit's): chat top left; down the bottom left one column with
+// listeners, controls and recently played, same left edge and the same gap between them.
 // About, playlist and weather start closed in the taskbar.
 const startClosed = ['w-info', 'w-playlist', 'w-weather'];
+const chatLog = $('chat-log');
+const GAP = 10;
 const place = () => {
   if (!wide()) return;
   const H = desktop.clientHeight;
   const p = 8;
   const chatWin = byId('w-chat');
-  const recent = byId('w-recent');
-  const controls = byId('w-controls');
-  const listen = byId('w-listeners');
-  if (chatWin) clampWin(chatWin, p, p);
-  if (recent) clampWin(recent, p, H - boxOf(recent).h - p);
-  const r = recent ? boxOf(recent) : { x: p, y: H - p, w: 0, h: 0 };
-  if (controls) clampWin(controls, p, r.y - boxOf(controls).h - 14);
-  if (listen) clampWin(listen, r.x + r.w + 10, H - boxOf(listen).h - p);
+  let y = H - p;
+  for (const id of ['w-recent', 'w-controls', 'w-listeners']) {
+    const w = byId(id);
+    if (!w || w.hidden) continue;
+    y -= boxOf(w).h;
+    clampWin(w, p, y);
+    y -= GAP;
+  }
+  if (chatWin) {
+    // on short screens the chat gets shorter so it ends above the column; the newest lines stay in view
+    chatLog.style.height = '';
+    const room = y - p;
+    const extra = boxOf(chatWin).h - room;
+    if (extra > 0) chatLog.style.height = `${Math.max(60, chatLog.offsetHeight - extra / zoomOf(chatWin))}px`;
+    chatLog.scrollTop = chatLog.scrollHeight;
+    clampWin(chatWin, p, p);
+  }
 };
 if (wide()) startClosed.forEach((id) => { const w = byId(id); if (w) w.hidden = true; });
 // taskbar: portfolio first, then the closed windows, then the open ones
@@ -462,6 +482,7 @@ if (wide()) startClosed.forEach((id) => { const w = byId(id); if (w) w.hidden = 
   if (tab) tabs.append(tab);
 });
 place();
+void document.fonts?.ready.then(() => { if (!desktop.dataset.moved) place(); });
 focus($('w-controls'));
 window.addEventListener('resize', () => {
   if (!wide()) return;
