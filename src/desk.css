@@ -296,7 +296,7 @@ button, input { font: inherit; color: inherit; }
   padding: 6px 8px;
   height: clamp(140px, 26vh, 280px);
   overflow-y: auto;
-  background: var(--cream);
+  background: #fff;
   border-top: 2px solid var(--silver-dark);
   border-left: 2px solid var(--silver-dark);
   border-right: 2px solid #fff;
