@@ -4,6 +4,7 @@ import type { Source } from './radio-stereo/layout';
 import { tracks, RADIO_EPOCH } from './tracks';
 import { isLive, defaultStreamUrl, watchStation, offline, type StationState } from './station';
 import { loadWeather, describe, glyph } from './weather';
+import { COMING_SOON } from './radio-stereo/displays';
 
 // Same terminal green as the original thanhlambeets.com, used for the neon displays.
 const NEON = '#39ff14';
@@ -16,6 +17,16 @@ const controller = isLive
 let station: StationState = offline();
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+// Public site before launch (VITE_COMING_SOON=1): COMING SOON on the stereo and in the ticker,
+// a note pointing to the portfolio, and the radio can't be tuned in yet.
+// Without the flag (the test link) the full radio runs.
+if (!COMING_SOON) document.getElementById('w-soon')?.remove();
+if (COMING_SOON) {
+  const dispatch = controller.dispatch;
+  const blocked = new Set(['play', 'toggle', 'track', 'next', 'prev']);
+  controller.dispatch = (action) => { if (!blocked.has(action.type)) dispatch(action); };
+}
 const pad2 = (n: number) => String(n).padStart(2, '0');
 const hhmm = (d: Date) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 const clock = (seconds: number) => {
@@ -95,7 +106,13 @@ const tickerB = $('ticker-b');
 let tickerText = '';
 const setTicker = (n: Now) => {
   const air = airState();
-  const parts = [
+  const parts = COMING_SOON ? [
+    'RADIO THANH',
+    'COMING SOON',
+    'LIVE FROM BRUSSELS - BELGIUM',
+    'COMING SOON',
+    'VISIT MY PORTFOLIO: THANHLAMBEETSTWEE.COM',
+  ] : [
     'RADIO THANH',
     air === 'live' ? `ON AIR: ${station.dj.toUpperCase() || 'LIVE DJ'}` : air === 'auto' ? 'NON-STOP' : 'OFF AIR',
     `NOW PLAYING: ${n.name.toUpperCase()}`,
@@ -257,10 +274,24 @@ const t0 = Date.now();
   [2, 'press TUNE IN and you hear the same song as everyone else, at the same second'],
   [1, 'the chat is almost ready, until then the bot keeps you posted'],
 ].forEach(([ago, text]) => chatLine('thanh', text as string, new Date(t0 - (ago as number) * 60000)));
+if (COMING_SOON) {
+  const p = document.createElement('p');
+  const time = document.createElement('time');
+  time.textContent = `[${hhmm(new Date())}]`;
+  const name = document.createElement('b');
+  name.textContent = 'thanh:';
+  const link = document.createElement('a');
+  link.href = 'https://thanhlambeetstwee.com';
+  link.target = '_blank';
+  link.rel = 'noopener';
+  link.textContent = 'thanhlambeetstwee.com';
+  p.append(time, ' ', name, ' radio thanh is coming soon. until then, visit my portfolio: ', link);
+  chat.append(p);
+}
 
 let lastAnnounced = '';
 const announce = (name: string) => {
-  if (!name || name === lastAnnounced) return;
+  if (COMING_SOON || !name || name === lastAnnounced) return;
   lastAnnounced = name;
   chatLine('radio-bot', `now playing "${name}"`, new Date(), true);
 };
@@ -479,7 +510,9 @@ $('tray-weather').addEventListener('click', () => toggle($('w-weather')));
 // Starting layout (Gerrit's): chat top left; down the bottom left one column with
 // listeners, controls and recently played, same left edge and the same gap between them.
 // About, playlist and weather start closed in the taskbar.
-const startClosed = ['w-info', 'w-playlist', 'w-weather'];
+const startClosed = COMING_SOON
+  ? ['w-info', 'w-playlist', 'w-weather', 'w-listeners', 'w-controls', 'w-recent']
+  : ['w-info', 'w-playlist', 'w-weather'];
 const chatLog = $('chat-log');
 const GAP = 10;
 const place = () => {
@@ -488,7 +521,7 @@ const place = () => {
   const p = 8;
   const chatWin = byId('w-chat');
   let y = H - p;
-  for (const id of ['w-recent', 'w-controls', 'w-listeners']) {
+  for (const id of ['w-recent', 'w-controls', 'w-listeners', 'w-soon']) {
     const w = byId(id);
     if (!w || w.hidden) continue;
     y -= boxOf(w).h;
@@ -506,15 +539,20 @@ const place = () => {
   }
 };
 if (wide()) startClosed.forEach((id) => { const w = byId(id); if (w) w.hidden = true; });
+// on a phone the coming soon version shows only the note, the chat and the stereo
+else if (COMING_SOON) ['w-listeners', 'w-controls', 'w-recent', 'w-playlist', 'w-weather'].forEach((id) => { const w = byId(id); if (w) w.hidden = true; });
 // taskbar: portfolio first, then the closed windows, then the open ones
-['w-info', 'w-playlist', 'w-weather', 'w-chat', 'w-controls', 'w-recent', 'w-listeners'].forEach((id) => {
+(COMING_SOON
+  ? ['w-info', 'w-playlist', 'w-weather', 'w-listeners', 'w-controls', 'w-recent', 'w-chat', 'w-soon']
+  : ['w-info', 'w-playlist', 'w-weather', 'w-chat', 'w-controls', 'w-recent', 'w-listeners']
+).forEach((id) => {
   const w = byId(id);
   const tab = w ? tabFor.get(w) : undefined;
   if (tab) tabs.append(tab);
 });
 place();
 void document.fonts?.ready.then(() => { if (!desktop.dataset.moved) place(); });
-focus($('w-controls'));
+focus(COMING_SOON ? $('w-soon') : $('w-controls'));
 window.addEventListener('resize', () => {
   if (!wide()) return;
   if (!desktop.dataset.moved) place();

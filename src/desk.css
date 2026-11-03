@@ -545,3 +545,8 @@ button, input { font: inherit; color: inherit; }
 
 /* every title bar grey, also the window in front */
 .win .win-title, .win.is-front .win-title { background: linear-gradient(90deg, #7b7b7b, #b5b5b5); }
+
+/* COMING_SOON.TXT */
+.win-soon { width: var(--win-w); }
+.soon-big { font-family: var(--pixel); font-size: 20px; font-weight: bold; letter-spacing: 0.08em; margin-bottom: 10px !important; }
+.note-pad a { color: #0000ee; }

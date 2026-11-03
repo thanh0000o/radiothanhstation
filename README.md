@@ -4,6 +4,10 @@ A 3D hi-fi you can play in the browser: turntable, tuner, amplifier, graphic equ
 
 Every button works. The record spins and the tonearm follows the track, the equalizer presets change the sound, the woofers move with the bass, and the lid, cassette doors and CD tray open.
 
+## Coming soon on the public site
+
+With `VITE_COMING_SOON=1` (set in Vercel for Production only) the page shows COMING SOON on every display on the stereo and in the ticker, opens only the chat and a COMING_SOON.TXT note that points to the portfolio, and the radio can't be tuned in. Preview deployments, like the test branch, don't have the variable and show the full radio. At launch, delete the variable in Vercel and redeploy.
+
 ## How the radio works now
 
 The front page is a radio: there's no pause and no skipping, only TUNE IN, MUTE and the volume.
