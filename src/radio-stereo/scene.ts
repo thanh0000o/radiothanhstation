@@ -90,10 +90,10 @@ class Flicker {
     if (!enabled) return 1;
     const dt = this.last ? Math.min(0.5, (now - this.last) / 1000) : 0;
     this.last = now;
-    // about once every 5 seconds per display
-    if (now > this.until && Math.random() < 1 - Math.exp(-0.2 * dt)) {
-      this.deep = Math.random() < 0.3;
-      this.until = now + (this.deep ? 80 + Math.random() * 220 : 150 + Math.random() * 650);
+    // about once every 12 seconds per display
+    if (now > this.until && Math.random() < 1 - Math.exp(-0.085 * dt)) {
+      this.deep = Math.random() < 0.2;
+      this.until = now + (this.deep ? 70 + Math.random() * 160 : 120 + Math.random() * 380);
     }
     if (now < this.until) {
       if (now > this.next) {
