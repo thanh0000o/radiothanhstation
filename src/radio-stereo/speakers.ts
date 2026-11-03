@@ -77,8 +77,8 @@ const baffleCanvas = (w: number, h: number) => canvas(Math.round(w * PPM), Math.
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
   };
   ring(205, 34);
-  ring(112, 64);
-  ring(-58, 120);
+  ring(112, 60);
+  ring(-72, 112);
   const [lx, ly] = at(-60, -237);
   text(ctx, 'BASS REFLEX', lx, ly, { size: 2.6, align: 'center', color: INK_DIM });
   const [tx, ty] = at(56, -224);
@@ -174,7 +174,7 @@ export const createSpeakers = (renderer: THREE.WebGLRenderer, bag: Bag) => {
     shape.quadraticCurveTo(-bw / 2, bh / 2, -bw / 2, bh / 2 - r);
     shape.lineTo(-bw / 2, -bh / 2 + r);
     shape.quadraticCurveTo(-bw / 2, -bh / 2, -bw / 2 + r, -bh / 2);
-    for (const [hx, hy, hr] of [[0, -58, 100], [0, 112, 53], [-60, -205, 25]]) {
+    for (const [hx, hy, hr] of [[0, -72, 92], [0, 112, 49], [-60, -205, 25]]) {
       const hole = new THREE.Path();
       hole.absarc(hx, hy, hr, 0, Math.PI * 2, true);
       shape.holes.push(hole);
@@ -209,9 +209,10 @@ export const createSpeakers = (renderer: THREE.WebGLRenderer, bag: Bag) => {
       group.add(obj);
     };
 
-    const woofer = driver(102, 34, 6);
-    place(woofer.g, -58);
-    const mid = driver(54, 20, 4);
+    // woofer and midrange sit with a clear gap between their frames
+    const woofer = driver(94, 32, 6);
+    place(woofer.g, -72);
+    const mid = driver(50, 19, 4);
     place(mid.g, 112);
 
     // tweeter: square plate, ring and a soft dome

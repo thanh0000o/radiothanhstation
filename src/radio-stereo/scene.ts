@@ -12,7 +12,7 @@ import type { StereoController } from './controller';
 import { LensPass, lensToSource, sourceFov } from './post';
 import { createSpeakers, SPEAKER } from './speakers';
 import {
-  contactShadowCanvas, discCanvas, knobCapCanvas, knurlCanvas, matCanvas, recordCanvas, screwCanvas, strobeCanvas,
+  contactShadowCanvas, discCanvas, discPbrCanvas, knobCapCanvas, knurlCanvas, matCanvas, recordCanvas, screwCanvas, strobeCanvas,
 } from './textures';
 
 type Options = {
@@ -304,7 +304,10 @@ export const createStereoScene = async (
     trayGroup.add(tray);
     addClickable(tray, 'open or close the disc tray', { type: 'tray' });
     const discTex = bag(canvasTexture(discCanvas(), renderer));
-    const discMat = bag(new THREE.MeshStandardMaterial({ map: discTex, metalness: 0.85, roughness: 0.18, envMapIntensity: 0.9 }));
+    const discPbr = bag(new THREE.CanvasTexture(discPbrCanvas()));
+    const discMat = bag(new THREE.MeshStandardMaterial({
+      map: discTex, metalnessMap: discPbr, roughnessMap: discPbr, metalness: 1, roughness: 1, envMapIntensity: 1,
+    }));
     const disc = new THREE.Mesh(bag(new THREE.CylinderGeometry(59, 59, 1.2, 96)), [plasticMat, discMat, plasticMat]);
     disc.position.set(0, TRAY.h / 2 + 0.7, 0);
     const hole = new THREE.Mesh(bag(new THREE.CylinderGeometry(7.5, 7.5, 1.5, 32)), darkMat);

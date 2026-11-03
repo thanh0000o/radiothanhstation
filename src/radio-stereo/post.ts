@@ -86,6 +86,12 @@ const fragmentShader = /* glsl */ `
     return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
   }
 
+  // soft knee: nothing below t, eases in just above it, then grows with brightness
+  vec3 soft(vec3 c, float t) {
+    vec3 x = max(c - t, 0.0);
+    return x * x / (x + 0.25);
+  }
+
   void main() {
     vec2 ndc = vUv * 2.0 - 1.0;
     vec2 s = toSource(ndc);
@@ -100,9 +106,13 @@ const fragmentShader = /* glsl */ `
     vec3 col = vec3(red, g.g, blue) / max(a, 0.02);
 
     // neon glow from the blurred levels of the buffer
-    // only the neon displays (far brighter than white) glow; white plastic, the CD and the record label stay clean
-    vec3 bloom = max(textureLod(tScene, uvG, 1.5).rgb - 1.4, 0.0) * 0.55
-               + max(textureLod(tScene, uvG, 3.0).rgb - 1.2, 0.0) * 0.45;
+    // glow like light through a real lens: a tight bright core and a wide, faint falloff around
+    // things that give off light (displays, lamps, hot reflections), with a soft threshold so
+    // plain white surfaces stay crisp instead of hazy
+    vec3 near = textureLod(tScene, uvG, 1.5).rgb;
+    vec3 mid  = textureLod(tScene, uvG, 3.0).rgb;
+    vec3 far  = textureLod(tScene, uvG, 5.0).rgb;
+    vec3 bloom = soft(near, 1.05) * 0.5 + soft(mid, 0.95) * 0.55 + soft(far, 0.9) * 0.45;
     col += min(bloom * glow, vec3(1.6));
 
     vec3 mapped = aces(col);
@@ -146,7 +156,7 @@ export class LensPass {
         exposure: { value: 1.0 },
         scanPeriod: { value: 3 },
         scanStrength: { value: 0.07 },
-        glow: { value: 1.1 },
+        glow: { value: 1.45 },
         aberration: { value: 0.002 },
         dither: { value: 0.55 },
         page: { value: new THREE.Color(1, 1, 1) },
