@@ -41,7 +41,6 @@ const fragmentShader = /* glsl */ `
   uniform float glow;
   uniform float aberration;
   uniform float dither;
-  uniform vec3 page;
   varying vec2 vUv;
 
   // 4x4 ordered dither, the soft colour banding of early 2000s consoles
@@ -115,7 +114,7 @@ const fragmentShader = /* glsl */ `
     float levels = 36.0;
     vec3 banded = floor(srgb * levels + bayer4(gl_FragCoord.xy / max(1.0, scanPeriod / 3.0))) / levels;
     srgb = mix(srgb, banded, dither);
-    vec3 outColor = mix(page, srgb, a);
+    vec3 outColor = mix(vec3(1.0), srgb, a);
     gl_FragColor = vec4(outColor, 1.0);
   }
 `;
@@ -149,7 +148,6 @@ export class LensPass {
         glow: { value: 1.35 },
         aberration: { value: 0.007 },
         dither: { value: 0.55 },
-        page: { value: new THREE.Color(1, 1, 1) },
       },
       depthTest: false,
       depthWrite: false,
@@ -157,11 +155,6 @@ export class LensPass {
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.material);
     this.quad.frustumCulled = false;
     this.scene.add(this.quad);
-  }
-
-  /** Colour of the page around the hi-fi (white by default). */
-  setPage(color: string) {
-    (this.material.uniforms.page.value as THREE.Color).set(color).convertLinearToSRGB();
   }
 
   setSize(width: number, height: number, scale: number, pixelRatio: number) {
