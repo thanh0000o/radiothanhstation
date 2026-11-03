@@ -345,12 +345,25 @@ const wide = () => window.matchMedia('(min-width: 960px)').matches;
 const MARGIN = 8;
 let zTop = 10;
 
+// Windows can be drawn smaller on small screens (CSS zoom), so positions are worked out in screen pixels.
+const zoomOf = (win: HTMLElement) => parseFloat(getComputedStyle(win).zoom || '1') || 1;
+/** Position and size of a window in screen pixels, relative to the desktop. */
+const boxOf = (win: HTMLElement) => {
+  const r = win.getBoundingClientRect();
+  const d = desktop.getBoundingClientRect();
+  return { x: r.left - d.left, y: r.top - d.top, w: r.width, h: r.height };
+};
+
 // Keeps a window fully inside the browser window.
-const clampWin = (win: HTMLElement, x = win.offsetLeft, y = win.offsetTop) => {
-  const maxX = Math.max(MARGIN, desktop.clientWidth - win.offsetWidth - MARGIN);
-  const maxY = Math.max(MARGIN, desktop.clientHeight - win.offsetHeight - MARGIN);
-  win.style.left = `${Math.round(Math.min(maxX, Math.max(MARGIN, x)))}px`;
-  win.style.top = `${Math.round(Math.min(maxY, Math.max(MARGIN, y)))}px`;
+const clampWin = (win: HTMLElement, x?: number, y?: number) => {
+  const box = boxOf(win);
+  const z = zoomOf(win);
+  const maxX = Math.max(MARGIN, desktop.clientWidth - box.w - MARGIN);
+  const maxY = Math.max(MARGIN, desktop.clientHeight - box.h - MARGIN);
+  const nx = Math.min(maxX, Math.max(MARGIN, x ?? box.x));
+  const ny = Math.min(maxY, Math.max(MARGIN, y ?? box.y));
+  win.style.left = `${Math.round(nx / z)}px`;
+  win.style.top = `${Math.round(ny / z)}px`;
 };
 
 const tabFor = new Map<HTMLElement, HTMLButtonElement>();
@@ -366,8 +379,9 @@ const show = (win: HTMLElement) => {
       // first time open (the weather): bottom right, next to the controls
       win.dataset.placed = '1';
       const controls = byId('w-controls');
-      const x = controls && !controls.hidden ? controls.offsetLeft - win.offsetWidth - 12 : desktop.clientWidth - win.offsetWidth - 14;
-      clampWin(win, x, desktop.clientHeight - win.offsetHeight - 14);
+      const me = boxOf(win);
+      const x = controls && !controls.hidden ? boxOf(controls).x - me.w - 12 : desktop.clientWidth - me.w - 14;
+      clampWin(win, x, desktop.clientHeight - me.h - 14);
     } else clampWin(win);
   }
   focus(win);
@@ -399,8 +413,9 @@ wins.forEach((win) => {
   const bar = win.querySelector('.win-title') as HTMLElement;
   bar.addEventListener('pointerdown', (e) => {
     if (!wide() || (e.target as HTMLElement).closest('button')) return;
-    const startX = e.clientX - win.offsetLeft;
-    const startY = e.clientY - win.offsetTop;
+    const start = boxOf(win);
+    const startX = e.clientX - start.x;
+    const startY = e.clientY - start.y;
     bar.setPointerCapture(e.pointerId);
     desktop.dataset.moved = '1';
     const move = (ev: PointerEvent) => clampWin(win, ev.clientX - startX, ev.clientY - startY);
@@ -422,9 +437,12 @@ $('tray-weather').addEventListener('click', () => toggle($('w-weather')));
 
 /** Puts `win` in the gap between `above` and `below` in a column, or just above `below` when it doesn't fit. */
 const between = (win: HTMLElement, x: number, above: HTMLElement | null, below: HTMLElement | null) => {
-  const top = above ? above.offsetTop + above.offsetHeight + 12 : 14;
-  const bottom = below ? below.offsetTop - 12 : desktop.clientHeight - 14;
-  clampWin(win, x, bottom - top >= win.offsetHeight ? top : bottom - win.offsetHeight);
+  const a = above ? boxOf(above) : null;
+  const c = below ? boxOf(below) : null;
+  const h = boxOf(win).h;
+  const top = a ? a.y + a.h + 12 : 14;
+  const bottom = c ? c.y - 12 : desktop.clientHeight - 14;
+  clampWin(win, x, bottom - top >= h ? top : bottom - h);
 };
 
 // Starting layout: chat, listeners and playlist on the left; about, recently played and controls on the right.
@@ -439,12 +457,14 @@ const place = () => {
   const chatWin = byId('w-chat');
   const recent = byId('w-recent');
   const controls = byId('w-controls');
+  const w = (el: HTMLElement) => boxOf(el).w;
+  const h = (el: HTMLElement) => boxOf(el).h;
   if (chatWin) clampWin(chatWin, p, p);
-  if (playlist) clampWin(playlist, p, H - playlist.offsetHeight - p);
+  if (playlist) clampWin(playlist, p, H - h(playlist) - p);
   if (listen) between(listen, p, chatWin, playlist);
-  if (info) clampWin(info, W - info.offsetWidth - p, p);
-  if (controls) clampWin(controls, W - controls.offsetWidth - p, H - controls.offsetHeight - p);
-  if (recent) between(recent, W - recent.offsetWidth - p, info, controls);
+  if (info) clampWin(info, W - w(info) - p, p);
+  if (controls) clampWin(controls, W - w(controls) - p, H - h(controls) - p);
+  if (recent) between(recent, W - w(recent) - p, info, controls);
 };
 place();
 focus($('w-controls'));
