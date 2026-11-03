@@ -81,6 +81,42 @@
         <footer class="win-status"><span>0 online</span><span>see you on air</span></footer>
       </section>
 
+      <!-- listeners -->
+      <section class="win win-listeners" id="w-listeners" data-task="LISTENERS.EXE" aria-label="Listeners">
+        <header class="win-title">
+          <span class="win-icon win-icon-ear" aria-hidden="true"></span>
+          <span class="win-name">LISTENERS.EXE</span>
+          <span class="win-btns">
+            <button type="button" class="win-btn" data-min aria-label="Minimise">_</button>
+            <button type="button" class="win-btn" data-min aria-label="Close">x</button>
+          </span>
+        </header>
+        <div class="listeners">
+          <div class="lamp" id="lamp" data-state="off"><span class="lamp-dot" aria-hidden="true"></span><span id="lamp-text">OFF AIR</span></div>
+          <div class="listeners-row">
+            <span class="listeners-num" id="listeners-num" aria-live="polite">000</span>
+            <span class="listeners-label">listening<br />right now</span>
+          </div>
+          <p class="listeners-note" id="listeners-note">hear what i hear</p>
+        </div>
+      </section>
+
+      <!-- weather, starts minimised: open it from the taskbar -->
+      <section class="win win-weather" id="w-weather" data-task="WEATHER.EXE" aria-label="Weather in Brussels" hidden>
+        <header class="win-title">
+          <span class="win-icon win-icon-sun" aria-hidden="true"></span>
+          <span class="win-name">WEATHER.EXE</span>
+          <span class="win-btns">
+            <button type="button" class="win-btn" data-min aria-label="Minimise">_</button>
+            <button type="button" class="win-btn" data-min aria-label="Close">x</button>
+          </span>
+        </header>
+        <div class="weather" id="weather">
+          <p class="weather-loading">checking the sky over brussels...</p>
+        </div>
+        <footer class="win-status"><span>brussels</span><a href="https://open-meteo.com/" target="_blank" rel="noopener">open-meteo</a></footer>
+      </section>
+
       <!-- recently played -->
       <section class="win win-recent" id="w-recent" data-task="RECENT.LOG" aria-label="Recently played">
         <header class="win-title">
@@ -116,12 +152,15 @@
         </nav>
         <div class="lcd">
           <div class="lcd-row">
+            <div class="cover" id="cover" aria-hidden="true"><span>RT</span></div>
             <div class="lcd-time" id="lcd-time">0:00</div>
             <div class="lcd-info">
               <span class="lcd-tag" id="lcd-state">STANDBY</span>
               <span class="lcd-title" id="now-title"></span>
             </div>
           </div>
+          <div class="lcd-progress" aria-hidden="true"><span id="progress"></span></div>
+          <p class="lcd-next" id="lcd-next"></p>
           <div class="lcd-controls" role="group" aria-label="Playback">
             <button type="button" class="w95" data-action="prev" aria-label="Previous">|&lt;</button>
             <button type="button" class="w95" data-action="toggle" id="play" aria-label="Play">&#9654;</button>
@@ -141,7 +180,11 @@
     <nav class="taskbar" aria-label="Taskbar">
       <a class="task-start" href="https://thanhlambeetstwee.com" target="_blank" rel="noopener"><span class="task-logo" aria-hidden="true"></span>portfolio</a>
       <div class="task-tabs" id="task-tabs"></div>
-      <span class="task-clock" id="clock">00:00</span>
+      <div class="task-tray">
+        <button type="button" class="tray-item" id="tray-listeners" title="Listeners"><span class="tray-dot" id="tray-dot" aria-hidden="true"></span><span id="tray-listeners-text">0 listening</span></button>
+        <button type="button" class="tray-item" id="tray-weather" title="Weather in Brussels"><span id="tray-weather-text">--&deg;</span></button>
+        <span class="task-clock" id="clock">00:00</span>
+      </div>
     </nav>
 
     <div class="scanlines" aria-hidden="true"></div>

@@ -226,10 +226,10 @@ button, input { font: inherit; color: inherit; }
   color: var(--green);
   text-shadow: 0 0 6px var(--glow);
 }
-.lcd-row { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.lcd-time { font-family: var(--pixel); font-size: 26px; letter-spacing: 0.04em; min-width: 4.6ch; }
-.lcd-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 13px; }
-.lcd-tag { font-family: var(--pixel); font-size: 9px; letter-spacing: 0.14em; color: #9dff8a; }
+.lcd-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.lcd-time { flex: none; font-family: var(--pixel); font-size: 22px; letter-spacing: 0.02em; }
+.lcd-info { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 13px; }
+.lcd-tag { font-family: var(--pixel); font-size: 8px; letter-spacing: 0.1em; color: #9dff8a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lcd-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lcd-controls { display: flex; align-items: center; gap: 4px; text-shadow: none; }
 .lcd-controls .w95 { width: 28px; height: 22px; font-family: var(--pixel); font-size: 10px; }
@@ -410,4 +410,105 @@ button, input { font: inherit; color: inherit; }
   .desk-foot { position: static; padding: 0 var(--gutter) 46px; }
   .chat-log { height: 200px; }
   .note-pad, .playlist { max-height: none; }
+}
+
+/* ---------- LISTENERS.EXE ---------- */
+.win-listeners { width: var(--win-w); }
+.win-icon-ear { background: radial-gradient(circle at 40% 45%, #000 0 2px, #fff 2.5px); border-radius: 50% 50% 40% 50%; }
+.listeners {
+  margin: 4px;
+  padding: 8px 10px 10px;
+  background: #050805;
+  border-top: 2px solid var(--silver-dark);
+  border-left: 2px solid var(--silver-dark);
+  border-right: 2px solid #fff;
+  border-bottom: 2px solid #fff;
+  color: var(--green);
+  text-shadow: 0 0 6px var(--glow);
+}
+.lamp { display: inline-flex; align-items: center; gap: 6px; font-family: var(--pixel); font-size: 9px; letter-spacing: 0.16em; color: #6a6a6a; text-shadow: none; }
+.lamp-dot { width: 8px; height: 8px; border-radius: 50%; background: #3a3a3a; }
+.lamp[data-state='auto'] { color: var(--green); text-shadow: 0 0 6px var(--glow); }
+.lamp[data-state='auto'] .lamp-dot { background: var(--green); box-shadow: 0 0 8px var(--glow); }
+.lamp[data-state='live'] { color: #ff3b30; text-shadow: 0 0 6px #ff3b30; }
+.lamp[data-state='live'] .lamp-dot { background: #ff3b30; box-shadow: 0 0 10px #ff3b30; animation: lamp 1.2s steps(2) infinite; }
+.lamp[data-state='test'] { color: #ffc93b; text-shadow: 0 0 6px #ffc93b; }
+.lamp[data-state='test'] .lamp-dot { background: #ffc93b; box-shadow: 0 0 8px #ffc93b; }
+@keyframes lamp { 50% { opacity: 0.3; } }
+.listeners-row { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+.listeners-num { font-family: var(--pixel); font-size: clamp(30px, 3vw, 40px); letter-spacing: 0.06em; line-height: 1.1; }
+.listeners-label { font-size: 12px; line-height: 1.15; color: #9dff8a; }
+.listeners-note { margin: 6px 0 0; font-family: var(--pixel); font-size: 9px; letter-spacing: 0.14em; color: var(--green-dim); text-shadow: none; text-transform: uppercase; }
+
+/* ---------- WEATHER.EXE ---------- */
+.win-weather { width: var(--win-w); }
+.win-icon-sun { background: radial-gradient(circle, #ffd400 0 3px, transparent 3.5px), conic-gradient(#ffd400 0 10%, transparent 0 25%, #ffd400 0 35%, transparent 0 50%, #ffd400 0 60%, transparent 0 75%, #ffd400 0 85%, transparent 0); border-radius: 50%; }
+.weather {
+  margin: 4px;
+  padding: 8px 10px;
+  background: #fff;
+  border-top: 2px solid var(--silver-dark);
+  border-left: 2px solid var(--silver-dark);
+  border-right: 2px solid #fff;
+  border-bottom: 2px solid #fff;
+  font-size: 13px;
+}
+.weather-loading { margin: 0; color: #505050; }
+.weather-now { display: flex; align-items: center; gap: 10px; }
+.weather-glyph { font-size: 30px; line-height: 1; }
+.weather-temp { font-family: var(--pixel); font-size: 26px; }
+.weather-desc { color: #303030; }
+.weather-meta { margin: 6px 0 8px; color: #505050; font-size: 12px; line-height: 1.35; }
+.weather-days { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; border-top: 1px solid var(--silver-dark); padding-top: 6px; text-align: center; font-size: 12px; }
+.weather-days b { display: block; font-weight: normal; color: #505050; }
+.win-status a { color: #303030; }
+
+/* ---------- cover, progress and up next in CONTROLS.EXE ---------- */
+.cover {
+  flex: none;
+  width: 40px; height: 40px;
+  display: grid; place-items: center;
+  background: repeating-conic-gradient(#0d3d06 0 25%, #000 0 50%) 0 0 / 8px 8px;
+  border: 1px solid var(--green-dim);
+  font-family: var(--pixel); font-size: 10px; color: var(--green);
+  background-size: 8px 8px;
+  image-rendering: pixelated;
+}
+.cover.has-art { background-size: cover; background-position: center; image-rendering: auto; }
+.cover.has-art span { display: none; }
+.lcd-progress { height: 4px; background: #0d2a07; }
+.lcd-progress span { display: block; height: 100%; width: 0; background: var(--green); box-shadow: 0 0 6px var(--glow); }
+.lcd-next { margin: -2px 0 0; font-size: 12px; color: var(--green-dim); text-shadow: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lcd-next:empty { display: none; }
+.lcd-controls .w95:disabled { opacity: 0.55; }
+
+/* ---------- recently played with covers ---------- */
+.recent-list li { align-items: center; padding: 1px 0; }
+.recent-art { flex: none; width: 18px; height: 18px; background: #0d3d06 center / cover; border: 1px solid #0d3d06; }
+
+/* ---------- chat bot lines ---------- */
+.chat-log .bot b { color: #1b6f0b; }
+.chat-log .bot { color: #404040; }
+
+/* ---------- taskbar tray ---------- */
+.task-tray {
+  margin-left: auto; display: flex; align-items: center; gap: 2px; height: 22px; padding: 0 2px;
+  border-top: 1px solid var(--silver-dark); border-left: 1px solid var(--silver-dark);
+  border-right: 1px solid #fff; border-bottom: 1px solid #fff;
+}
+.tray-item { appearance: none; border: 0; background: none; display: inline-flex; align-items: center; gap: 5px; height: 18px; padding: 0 6px; cursor: pointer; font-size: 12px; color: #000; }
+.tray-item:hover { background: #d4d4d4; }
+.tray-dot { width: 7px; height: 7px; border-radius: 50%; background: #6a6a6a; }
+.tray-dot[data-state='auto'] { background: #1fa30b; }
+.tray-dot[data-state='live'] { background: #e01b10; }
+.tray-dot[data-state='test'] { background: #d9a400; }
+.task-tray .task-clock { margin-left: 0; border: 0; padding: 0 6px; }
+@media (max-width: 600px) { #tray-weather { display: none; } }
+
+/* tabs share the width so they never stick out of a narrow window */
+.win-tabs button { flex: 1 1 auto; min-width: 0; padding-left: 4px; padding-right: 4px; overflow: hidden; text-overflow: ellipsis; }
+.tray-item { white-space: nowrap; }
+@media (max-width: 959px) {
+  .task-tabs { display: none; }
+  .win-listeners { order: -1; }
 }

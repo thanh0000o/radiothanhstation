@@ -47,8 +47,12 @@ export class StereoController {
   private levels: [number, number] = [0, 0];
   private lastNotify = 0;
 
-  constructor(tracks: Track[]) {
+  /** True when playing a live radio stream instead of separate files. */
+  readonly stream: boolean;
+
+  constructor(tracks: Track[], options: { stream?: boolean } = {}) {
     this.tracks = tracks;
+    this.stream = Boolean(options.stream);
     this.state = {
       power: true, playing: false, source: 'phono', track: 0, position: 0, duration: 0,
       volume: 0.7, muted: false, loudness: false, eqPreset: 'FLAT', eqOn: true,
@@ -56,7 +60,7 @@ export class StereoController {
       doorA: false, doorB: false, rec: false, speed45: false, error: '',
     };
     this.audio = new Audio();
-    this.audio.preload = 'metadata';
+    this.audio.preload = options.stream ? 'none' : 'metadata';
     this.audio.crossOrigin = 'anonymous';
     this.audio.src = tracks[0]?.src ?? '';
     this.audio.volume = this.state.volume;
@@ -144,11 +148,13 @@ export class StereoController {
     if (!this.state.power) this.patch({ power: true });
     this.ensureGraph();
     if (this.ctx?.state === 'suspended') await this.ctx.resume().catch(() => undefined);
+    // a live stream always starts at the live point, not where it was paused
+    if (this.stream && !this.state.playing) this.audio.src = this.tracks[0].src;
     try {
       await this.audio.play();
       this.patch({ playing: true, error: '', trayOpen: this.state.source === 'cd' ? false : this.state.trayOpen });
     } catch {
-      this.patch({ playing: false, error: 'this track could not be played.' });
+      this.patch({ playing: false, error: this.stream ? 'the radio is off air right now.' : 'this track could not be played.' });
     }
   }
 
@@ -158,6 +164,7 @@ export class StereoController {
   }
 
   private load(index: number, keepPlaying: boolean) {
+    if (this.stream) { if (keepPlaying) void this.play(); return; }
     const count = this.tracks.length;
     const next = ((index % count) + count) % count;
     this.audio.src = this.tracks[next].src;
@@ -167,6 +174,7 @@ export class StereoController {
   }
 
   private step(dir: 1 | -1) {
+    if (this.stream) return;
     const { shuffle, track, position } = this.state;
     if (dir === -1 && position > 4) {
       this.audio.currentTime = 0;
@@ -180,6 +188,12 @@ export class StereoController {
   }
 
   private onEnded() {
+    if (this.stream) {
+      // the stream dropped: try to pick it up again
+      this.patch({ playing: false });
+      setTimeout(() => { if (!this.state.playing) void this.play(); }, 3000);
+      return;
+    }
     const { track, repeat, shuffle } = this.state;
     if (shuffle || repeat || track < this.tracks.length - 1) {
       this.patch({ playing: true });
@@ -304,6 +318,15 @@ export class StereoController {
       this.audio.currentTime = Math.max(0, Math.min(this.audio.duration, seconds));
       this.patch({ position: this.audio.currentTime });
     }
+  }
+
+  /** Updates what the live stream is playing (title, artist, album) for the displays. */
+  setNowPlaying(info: Partial<Track>) {
+    const t = this.tracks[0];
+    if (info.title === t.title && info.artist === t.artist && info.album === t.album && (!info.src || info.src === t.src)) return;
+    Object.assign(t, info);
+    if (info.src && !this.state.playing) this.audio.src = info.src;
+    this.patch({});
   }
 
   /** Smooth time for animation, between timeupdate events. */
