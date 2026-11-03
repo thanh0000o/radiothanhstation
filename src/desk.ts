@@ -375,12 +375,15 @@ const show = (win: HTMLElement) => {
   win.hidden = false;
   if (wide()) {
     if (!win.dataset.placed) {
-      // first time open (the weather): bottom right, next to the controls
+      // first time a closed window opens: about top right, playlist next to the chat, weather bottom right
       win.dataset.placed = '1';
-      const controls = byId('w-controls');
       const me = boxOf(win);
-      const x = controls && !controls.hidden ? boxOf(controls).x - me.w - 12 : desktop.clientWidth - me.w - 14;
-      clampWin(win, x, desktop.clientHeight - me.h - 14);
+      const W = desktop.clientWidth;
+      const H = desktop.clientHeight;
+      const chatWin = byId('w-chat');
+      if (win.id === 'w-info') clampWin(win, W - me.w - 8, 8);
+      else if (win.id === 'w-playlist' && chatWin && !chatWin.hidden) { const c = boxOf(chatWin); clampWin(win, c.x + c.w + 10, 8); }
+      else clampWin(win, W - me.w - 8, H - me.h - 8);
     } else clampWin(win);
   }
   focus(win);
@@ -434,37 +437,30 @@ wins.forEach((w) => grow.observe(w));
 $('tray-listeners').addEventListener('click', () => show($('w-listeners')));
 $('tray-weather').addEventListener('click', () => toggle($('w-weather')));
 
-/** Puts `win` in the gap between `above` and `below` in a column, or just above `below` when it doesn't fit. */
-const between = (win: HTMLElement, x: number, above: HTMLElement | null, below: HTMLElement | null) => {
-  const a = above ? boxOf(above) : null;
-  const c = below ? boxOf(below) : null;
-  const h = boxOf(win).h;
-  const top = a ? a.y + a.h + 12 : 14;
-  const bottom = c ? c.y - 12 : desktop.clientHeight - 14;
-  clampWin(win, x, bottom - top >= h ? top : bottom - h);
-};
-
-// Starting layout: chat, listeners and playlist on the left; about, recently played and controls on the right.
+// Starting layout (Gerrit's): chat top left; controls, recently played and listeners down the bottom left.
+// About, playlist and weather start closed in the taskbar.
+const startClosed = ['w-info', 'w-playlist', 'w-weather'];
 const place = () => {
   if (!wide()) return;
-  const W = desktop.clientWidth;
   const H = desktop.clientHeight;
-  const p = 14;
-  const info = byId('w-info');
-  const playlist = byId('w-playlist');
-  const listen = byId('w-listeners');
+  const p = 8;
   const chatWin = byId('w-chat');
   const recent = byId('w-recent');
   const controls = byId('w-controls');
-  const w = (el: HTMLElement) => boxOf(el).w;
-  const h = (el: HTMLElement) => boxOf(el).h;
+  const listen = byId('w-listeners');
   if (chatWin) clampWin(chatWin, p, p);
-  if (playlist) clampWin(playlist, p, H - h(playlist) - p);
-  if (listen) between(listen, p, chatWin, playlist);
-  if (info) clampWin(info, W - w(info) - p, p);
-  if (controls) clampWin(controls, W - w(controls) - p, H - h(controls) - p);
-  if (recent) between(recent, W - w(recent) - p, info, controls);
+  if (recent) clampWin(recent, p, H - boxOf(recent).h - p);
+  const r = recent ? boxOf(recent) : { x: p, y: H - p, w: 0, h: 0 };
+  if (controls) clampWin(controls, p, r.y - boxOf(controls).h - 14);
+  if (listen) clampWin(listen, r.x + r.w + 10, H - boxOf(listen).h - p);
 };
+if (wide()) startClosed.forEach((id) => { const w = byId(id); if (w) w.hidden = true; });
+// taskbar: portfolio first, then the closed windows, then the open ones
+['w-info', 'w-playlist', 'w-weather', 'w-chat', 'w-controls', 'w-recent', 'w-listeners'].forEach((id) => {
+  const w = byId(id);
+  const tab = w ? tabFor.get(w) : undefined;
+  if (tab) tabs.append(tab);
+});
 place();
 focus($('w-controls'));
 window.addEventListener('resize', () => {
