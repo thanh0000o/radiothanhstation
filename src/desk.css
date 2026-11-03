@@ -538,3 +538,7 @@ button, input { font: inherit; color: inherit; }
 @keyframes ticker { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-50%, 0, 0); } }
 /* the scanlines no longer scroll: moving them repainted the whole screen every frame */
 .scanlines { animation: none; will-change: auto; }
+
+/* the ticker gets its own layer that the browser never has to repaint while it moves */
+.ticker { contain: strict; isolation: isolate; }
+.ticker-track span { white-space: pre; }

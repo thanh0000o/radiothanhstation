@@ -543,7 +543,8 @@ export const createStereoScene = async (
     renderer.setPixelRatio(ratio);
     renderer.setSize(cssW, cssH, false);
     const pixels = cssW * cssH * ratio * ratio;
-    const scale = Math.min(1.25, Math.sqrt(3.2e6 / pixels));
+    // a lighter pixel budget leaves the graphics card room for the page (ticker, windows) to stay smooth
+    const scale = Math.min(1.1, Math.sqrt(2.2e6 / pixels));
     lens.setSize(Math.round(cssW * ratio), Math.round(cssH * ratio), scale, ratio);
     camera.aspect = cssW / cssH;
     camera.fov = sourceFov(camera.aspect);

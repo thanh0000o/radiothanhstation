@@ -106,13 +106,18 @@ const setTicker = (n: Now) => {
   const text = parts.join('  •  ') + '  •  ';
   if (text === tickerText) return;
   tickerText = text;
-  tickerA.textContent = text + text;
-  tickerB.textContent = text + text;
-  requestAnimationFrame(() => {
-    const track = tickerA.parentElement as HTMLElement;
-    track.style.animationDuration = `${Math.max(20, track.scrollWidth / 2 / 60)}s`;
-  });
+  // two equal halves side by side; the strip slides exactly one half to the left and starts over.
+  // Each half is at least as wide as the screen, so there's never a gap on the right.
+  tickerA.textContent = text;
+  const one = tickerA.getBoundingClientRect().width || 1;
+  const copies = Math.max(1, Math.ceil(window.innerWidth / one));
+  const half = text.repeat(copies);
+  tickerA.textContent = half;
+  tickerB.textContent = half;
+  const track = tickerA.parentElement as HTMLElement;
+  track.style.animationDuration = `${Math.max(12, (one * copies) / 55)}s`;
 };
+addEventListener('resize', () => { tickerText = ''; });
 
 /* ---------- CONTROLS.EXE, LISTENERS.EXE and the tray ---------- */
 const nowTitle = $('now-title');
