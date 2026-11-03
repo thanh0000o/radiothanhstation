@@ -647,9 +647,19 @@ export const createStereoScene = async (
   const ledFlicker = new Flicker();
   const flickerOn = !options.reducedMotion;
 
+  // When nobody is touching the stereo it redraws 30 times a second instead of at the screen's
+  // full rate. That roughly halves the work for the graphics card, so the rest of the page
+  // (the ticker, dragging windows) stays smooth. Dragging or clicking it brings full speed back.
+  let lastDraw = 0;
   const tick = (now: number) => {
     raf = 0;
     if (!running || !visible) return;
+    const busy = Boolean(drag) || now - lastInteract < 1500;
+    if (!busy && now - lastDraw < 1000 / 30 - 2) {
+      raf = requestAnimationFrame(tick);
+      return;
+    }
+    lastDraw = now;
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     const t = (now - start) / 1000;
