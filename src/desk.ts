@@ -101,7 +101,6 @@ const setTicker = (n: Now) => {
     `NOW PLAYING: ${n.name.toUpperCase()}`,
     `LISTENERS: ${countText(listeners())}`,
     'LIVE FROM BRUSSELS',
-    'TUNE IN AND HEAR WHAT EVERYONE HEARS',
     'PORTFOLIO: THANHLAMBEETSTWEE.COM',
   ];
   const text = parts.join('  •  ') + '  •  ';

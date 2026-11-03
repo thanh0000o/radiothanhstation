@@ -523,3 +523,8 @@ button, input { font: inherit; color: inherit; }
 @media (max-width: 1500px), (max-height: 860px) { :root { --win-zoom: 0.82; } }
 @media (max-width: 1300px), (max-height: 740px) { :root { --win-zoom: 0.76; } }
 @media (max-width: 959px) { :root { --win-zoom: 1; } }
+
+/* each window on its own compositing layer, so the browser never treats the gap
+   between two windows as covered and skips drawing the stereo behind it */
+.win { will-change: transform; contain: paint; }
+.stereo-canvas { will-change: transform; }
