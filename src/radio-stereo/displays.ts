@@ -2,7 +2,7 @@
 import { EQ_PRESETS, type DisplayDef } from './layout';
 import type { StereoState, Track } from './controller';
 import { FONT, roundRect, seg7Text, text } from './draw';
-import tagFontUrl from '@fontsource/sedgwick-ave-display/files/sedgwick-ave-display-latin-400-normal.woff2';
+import logoFontUrl from '@fontsource/lilita-one/files/lilita-one-latin-400-normal.woff2';
 
 export type Frame = {
   state: StereoState;
@@ -398,13 +398,13 @@ const signature = (id: string, f: Frame) => {
 /** Before launch the public site shows COMING SOON on every display (VITE_COMING_SOON=1). */
 export const COMING_SOON = import.meta.env.VITE_COMING_SOON === '1';
 
-// Graffiti tag for COMING SOON: Sedgwick Ave Display, letters sprayed at a slant that bounce
-// up and down, a fat outline, paint drips and some loose spray dots, all in the display's neon.
-const TAG_FONT = "'Sedgwick Ave Display', 'Eurostile', sans-serif";
-let tagFontReady = false;
+// COMING SOON as a game-logo style sticker: chunky dancing letters with a double outline,
+// a spiky burst behind, speed lines and a little amber star, in the display's neon.
+const LOGO_FONT = "'Lilita One', 'Eurostile', sans-serif";
+let logoFontReady = false;
 if (COMING_SOON && typeof document !== 'undefined') {
-  const face = new FontFace('Sedgwick Ave Display', `url(${tagFontUrl})`);
-  face.load().then((loaded) => { document.fonts.add(loaded); tagFontReady = true; }).catch(() => { tagFontReady = true; });
+  const face = new FontFace('Lilita One', `url(${logoFontUrl})`);
+  face.load().then((loaded) => { document.fonts.add(loaded); logoFontReady = true; }).catch(() => { logoFontReady = true; });
 }
 
 const seeded = (seed: number) => () => {
@@ -412,110 +412,136 @@ const seeded = (seed: number) => () => {
   return (seed - 1) / 2147483646;
 };
 
+/** A spiky starburst path around (0, 0). */
+const burst = (ctx: CanvasRenderingContext2D, rx: number, ry: number, spikes: number, rand: () => number) => {
+  ctx.beginPath();
+  for (let i = 0; i < spikes * 2; i++) {
+    const a = (i / (spikes * 2)) * Math.PI * 2 - Math.PI / 2;
+    const k = i % 2 ? 0.62 + rand() * 0.08 : 1 + rand() * 0.18;
+    const px = Math.cos(a) * rx * k;
+    const py = Math.sin(a) * ry * k;
+    if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+  }
+  ctx.closePath();
+};
+
+const star = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number) => {
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
+    const k = i % 2 ? 0.38 : 1;
+    ctx.lineTo(x + Math.cos(a) * r * k, y + Math.sin(a) * r * k);
+  }
+  ctx.closePath();
+};
+
 const comingSoonPainter: Painter = (ctx, f, w, h) => {
   const lit = f.state.power;
-  const color = f.color;
+  const neon = f.color;
+  const core = lighten(neon, 0.85);
+  const ink = '#021208';
   const rand = seeded(Math.round(w * 31 + h * 7));
-  const words = w / h > 3.4 ? ['COMING SOON'] : ['COMING', 'SOON'];
-  const longest = Math.max(...words.map((x) => x.length));
-  const size = Math.min((h * 0.76) / words.length, (w * 0.95) / (longest * 0.64));
-  const lineH = size * 0.92;
+  const wide = w / h > 2.6;
   ctx.save();
-  ctx.translate(w / 2, h / 2);
-  ctx.rotate(-0.09);
-  ctx.font = `${size}px ${TAG_FONT}`;
-  ctx.textBaseline = 'middle';
+  ctx.globalAlpha = lit ? 1 : 0.1;
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
-  const top = -(lineH * (words.length - 1)) / 2;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
 
-  // lay out every letter with a little bounce, size change and tilt, like a hand-sprayed tag
-  type Glyph = { ch: string; x: number; y: number; s: number; r: number };
-  const glyphs: Glyph[] = [];
-  words.forEach((word, li) => {
-    const chars = [...word];
-    const widths = chars.map((ch) => (ch === ' ' ? size * 0.28 : ctx.measureText(ch).width * 0.97));
+  // sizes: SOON big, COMING about half, fitted to the display
+  const soonSize = wide ? Math.min(h * 0.68, w * 0.2) : Math.min(h * 0.44, w * 0.34);
+  const comingSize = soonSize * (wide ? 0.46 : 0.42);
+  const soonX = wide ? w * 0.64 : w / 2;
+  const soonBase = wide ? h * 0.84 : h * 0.88;
+  const comingX = wide ? w * 0.29 : w / 2;
+  const comingBase = wide ? h * 0.44 : h * 0.4;
+
+  // 1. spiky burst behind SOON, dim fill and a bright edge
+  ctx.save();
+  ctx.translate(soonX, soonBase - soonSize * 0.34);
+  ctx.rotate(-0.08);
+  burst(ctx, soonSize * (wide ? 1.35 : 1.1), soonSize * 0.62, 11, rand);
+  ctx.fillStyle = 'rgba(57, 255, 20, 0.06)';
+  ctx.fill();
+  ctx.strokeStyle = neon;
+  ctx.globalAlpha = lit ? 0.3 : 0.04;
+  ctx.lineWidth = soonSize * 0.03;
+  ctx.stroke();
+  ctx.restore();
+  ctx.globalAlpha = lit ? 1 : 0.1;
+
+  // 2. speed lines on the left, like the logo is flying in
+  ctx.strokeStyle = neon;
+  for (let i = 0; i < 4; i++) {
+    const y = (wide ? h * 0.55 : h * 0.62) + i * soonSize * 0.12;
+    const x0 = wide ? w * 0.05 : w * 0.04;
+    const len = soonSize * (0.35 + rand() * 0.4);
+    ctx.globalAlpha = lit ? 0.18 + i * 0.08 : 0.04;
+    ctx.lineWidth = soonSize * (0.03 + i * 0.008);
+    ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + len, y - len * 0.12); ctx.stroke();
+  }
+  ctx.globalAlpha = lit ? 1 : 0.1;
+
+  // sticker lettering: glow ring, fat dark outline, thin neon outline, fill fading down
+  const sticker = (letters: string[], size: number, cx: number, base: number, skew: number, bounce: number) => {
+    ctx.save();
+    ctx.font = `${size}px ${LOGO_FONT}`;
+    const widths = letters.map((ch) => ctx.measureText(ch).width * 0.9);
     const total = widths.reduce((a, b) => a + b, 0);
-    let x = -total / 2 + (li % 2 ? size * 0.18 : -size * 0.08);
-    chars.forEach((ch, i) => {
-      if (ch !== ' ') {
-        glyphs.push({ ch, x: x + widths[i] / 2, y: top + li * lineH + (rand() - 0.5) * size * 0.16, s: 0.9 + rand() * 0.22, r: (rand() - 0.5) * 0.22 });
-      }
+    const glyphs: { ch: string; x: number; y: number; r: number }[] = [];
+    let x = cx - total / 2;
+    letters.forEach((ch, i) => {
+      glyphs.push({ ch, x: x + widths[i] / 2, y: base + (i % 2 ? -1 : 1) * size * bounce * (0.6 + rand() * 0.6), r: (i % 2 ? 1 : -1) * (0.05 + rand() * 0.07) });
       x += widths[i];
     });
-  });
-  const each = (draw: (g: Glyph) => void) => glyphs.forEach((g) => {
-    ctx.save();
-    ctx.translate(g.x, g.y);
-    ctx.rotate(g.r);
-    ctx.scale(g.s, g.s);
-    draw(g);
-    ctx.restore();
-  });
-
-  ctx.globalAlpha = lit ? 1 : 0.1;
-  // 1. a dim 3D block shadow behind the tag
-  ctx.fillStyle = 'rgba(20, 80, 30, 0.9)';
-  each((g) => { ctx.textAlign = 'center'; ctx.fillText(g.ch, size * 0.06, size * 0.07); });
-  // 2. fat outline, glowing
-  if (lit) { ctx.shadowColor = color; ctx.shadowBlur = size * 0.35; }
-  ctx.strokeStyle = color;
-  ctx.lineWidth = size * 0.085;
-  each((g) => { ctx.textAlign = 'center'; ctx.strokeText(g.ch, 0, 0); });
-  ctx.shadowBlur = 0;
-  // 3. dark inside, then a pale neon fill fading down, like a fade on a wall
-  ctx.fillStyle = '#04140a';
-  each((g) => { ctx.textAlign = 'center'; ctx.fillText(g.ch, 0, 0); });
-  const fill = ctx.createLinearGradient(0, -size * 0.5, 0, size * 0.5);
-  fill.addColorStop(0, lighten(color, 0.75));
-  fill.addColorStop(0.55, color);
-  fill.addColorStop(1, lighten(color, 0.15));
-  ctx.fillStyle = fill;
-  ctx.globalAlpha = lit ? 0.92 : 0.08;
-  each((g) => { ctx.textAlign = 'center'; ctx.fillText(g.ch, 0, -size * 0.01); });
-  ctx.globalAlpha = lit ? 1 : 0.1;
-
-  // 4. paint drips from under some letters
-  if (lit) { ctx.shadowColor = color; ctx.shadowBlur = size * 0.15; }
-  ctx.fillStyle = color;
-  glyphs.forEach((g) => {
-    if (rand() > 0.42) return;
-    const dx = g.x + (rand() - 0.5) * size * 0.25;
-    const dy = g.y + size * 0.3;
-    const len = size * (0.12 + rand() * 0.32);
-    const wd = size * (0.035 + rand() * 0.03);
-    ctx.fillRect(dx - wd / 2, dy, wd, len);
-    ctx.beginPath();
-    ctx.arc(dx, dy + len, wd * 0.85, 0, Math.PI * 2);
-    ctx.fill();
-  });
-  ctx.shadowBlur = 0;
-
-  // 5. overspray: loose dots around the tag and a couple of highlight sparkles
-  const spanX = w * 0.55;
-  const spanY = h * 0.48;
-  for (let i = 0; i < 70; i++) {
-    ctx.globalAlpha = (lit ? 0.25 : 0.03) + rand() * (lit ? 0.35 : 0.02);
-    const r = size * (0.006 + rand() * 0.018);
-    ctx.beginPath();
-    ctx.arc((rand() - 0.5) * 2 * spanX, (rand() - 0.5) * 2 * spanY, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  if (lit) {
-    ctx.globalAlpha = 0.9;
-    ctx.strokeStyle = lighten(color, 0.9);
+    const each = (fn: (g: typeof glyphs[number]) => void) => glyphs.forEach((g) => {
+      ctx.save();
+      ctx.translate(g.x, g.y);
+      ctx.transform(1, 0, skew, 1, 0, 0);
+      ctx.rotate(g.r);
+      fn(g);
+      ctx.restore();
+    });
+    // outer sticker edge: a dim neon ring
+    ctx.globalAlpha = lit ? 0.45 : 0.04;
+    ctx.strokeStyle = neon;
+    ctx.lineWidth = size * 0.3;
+    each((g) => ctx.strokeText(g.ch, 0, 0));
+    ctx.globalAlpha = lit ? 1 : 0.1;
+    // fat dark outline that keeps the letters apart
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = size * 0.19;
+    each((g) => ctx.strokeText(g.ch, 0, 0));
+    // dark 3D drop under the letters
+    ctx.fillStyle = 'rgba(25, 110, 30, 1)';
+    each((g) => ctx.fillText(g.ch, size * 0.05, size * 0.06));
+    // the letter itself, mid green getting brighter towards the top
+    const fill = ctx.createLinearGradient(0, -size * 0.75, 0, 0);
+    fill.addColorStop(0, lighten(neon, 0.4));
+    fill.addColorStop(1, 'rgba(40, 190, 25, 1)');
+    ctx.fillStyle = fill;
+    each((g) => ctx.fillText(g.ch, 0, 0));
+    // thin bright edge on the letter
+    ctx.strokeStyle = core;
+    ctx.globalAlpha = lit ? 0.5 : 0.04;
     ctx.lineWidth = size * 0.025;
-    for (let i = 0; i < 2; i++) {
-      const g = glyphs[Math.floor(rand() * glyphs.length)];
-      const sx = g.x - size * 0.12;
-      const sy = g.y - size * 0.22;
-      const k = size * 0.07;
-      ctx.beginPath();
-      ctx.moveTo(sx - k, sy); ctx.lineTo(sx + k, sy);
-      ctx.moveTo(sx, sy - k); ctx.lineTo(sx, sy + k);
-      ctx.stroke();
-    }
-  }
+    each((g) => ctx.strokeText(g.ch, 0, 0));
+    ctx.globalAlpha = lit ? 1 : 0.1;
+    ctx.restore();
+    return glyphs;
+  };
+
+  sticker([...'COMING'], comingSize, comingX, comingBase, -0.22, 0.04);
+  const soon = sticker([...'SOON'], soonSize, soonX, soonBase, -0.12, 0.06);
+
+  // 3. amber star accent at the top right of SOON, and a tiny one by COMING
+  const last = soon[soon.length - 1];
+  ctx.fillStyle = AMBER;
+  star(ctx, last.x + soonSize * 0.42, last.y - soonSize * 0.72, soonSize * 0.17);
+  ctx.fill();
+  star(ctx, comingX - comingSize * 1.9, comingBase - comingSize * 0.85, comingSize * 0.26);
+  ctx.fill();
   ctx.restore();
 };
 
@@ -533,7 +559,7 @@ export const createDisplay = (def: DisplayDef): LiveDisplay => {
     def,
     canvas,
     paint: (frame, force = false) => {
-      const sig = soon ? `soon|${frame.state.power}|${frame.color}|${tagFontReady}` : signature(def.id, frame);
+      const sig = soon ? `soon|${frame.state.power}|${frame.color}|${logoFontReady}` : signature(def.id, frame);
       if (!force && sig !== null && sig === last) return false;
       last = sig;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
