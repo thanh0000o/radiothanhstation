@@ -124,17 +124,45 @@ const setTicker = (n: Now) => {
   const text = parts.join('  •  ') + '  •  ';
   if (text === tickerText) return;
   tickerText = text;
-  // two equal halves side by side; the strip slides exactly one half to the left and starts over.
-  // Each half is at least as wide as the screen, so there's never a gap on the right.
-  tickerA.textContent = text;
+  buildTicker();
+};
+
+// Two equal halves side by side; the strip slides exactly one half to the left and wraps.
+// Each half is at least as wide as the screen, so there's never a gap on the right.
+let builtFor = '';
+const buildTicker = () => {
+  if (!tickerText) return;
+  const key = `${tickerText}|${window.innerWidth}`;
+  if (key === builtFor) { measureTicker(); return; }
+  builtFor = key;
+  tickerA.textContent = tickerText;
   const one = tickerA.getBoundingClientRect().width || 1;
-  const copies = Math.max(1, Math.ceil(window.innerWidth / one));
-  const half = text.repeat(copies);
+  const copies = Math.max(1, Math.ceil(window.innerWidth / one) + 1);
+  const half = tickerText.repeat(copies);
   tickerA.textContent = half;
   tickerB.textContent = half;
-  tickerHalf = Math.round(tickerA.getBoundingClientRect().width);
+  measureTicker();
 };
-addEventListener('resize', () => { tickerText = ''; });
+
+// The loop length is the exact distance from the first half to the second, sub-pixels included.
+// Measuring it again after fonts load or the width changes keeps the wrap seamless.
+const measureTicker = () => {
+  const period = tickerB.getBoundingClientRect().left - tickerA.getBoundingClientRect().left;
+  if (period <= 0) return;
+  tickerHalf = period;
+  // keep the current spot instead of jumping back to the start
+  tickerX = -((-tickerX) % tickerHalf);
+};
+
+let lastWidth = window.innerWidth;
+addEventListener('resize', () => {
+  // phones fire resize when the address bar slides; only rebuild when the width really changed
+  if (window.innerWidth === lastWidth) return;
+  lastWidth = window.innerWidth;
+  buildTicker();
+});
+document.fonts?.ready.then(() => { builtFor = ''; buildTicker(); });
+document.fonts?.addEventListener?.('loadingdone', () => { builtFor = ''; buildTicker(); });
 
 // The ticker moves a whole number of pixels every screen refresh, so the pixel font never
 // lands between pixels (that uneven 1px/0px stepping is what looks like stutter).
@@ -145,14 +173,16 @@ let tickerX = 0;
 let lastFrame = 0;
 let frameMs = 1000 / 60;
 const scrollTicker = (now: number) => {
-  if (lastFrame) frameMs = frameMs * 0.95 + Math.min(50, now - lastFrame) * 0.05;
+  const gap = lastFrame ? now - lastFrame : frameMs;
   lastFrame = now;
+  // a long gap means the tab was hidden; don't let it skew the speed
+  if (gap < 100) frameMs = frameMs * 0.95 + gap * 0.05;
   if (!reduceMotion && tickerHalf > 0) {
-    // about 60 px per second, rounded to whole pixels per frame (1 px at 60 Hz, 1 px at 120 Hz is 120 px/s, so use the frame time)
+    // about 60 px per second, in whole pixels per frame
     const step = Math.max(1, Math.round((60 * frameMs) / 1000));
     tickerX -= step;
-    if (tickerX <= -tickerHalf) tickerX += tickerHalf;
-    tickerTrack.style.transform = `translate3d(${tickerX}px, 0, 0)`;
+    while (tickerX <= -tickerHalf) tickerX += tickerHalf;
+    tickerTrack.style.transform = `translate3d(${Math.round(tickerX)}px, 0, 0)`;
   }
   requestAnimationFrame(scrollTicker);
 };
