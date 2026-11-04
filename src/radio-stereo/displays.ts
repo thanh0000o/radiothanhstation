@@ -2,6 +2,7 @@
 import { EQ_PRESETS, type DisplayDef } from './layout';
 import type { StereoState, Track } from './controller';
 import { FONT, roundRect, seg7Text, text } from './draw';
+import { slimeText, slimeReady } from './slime';
 
 export type Frame = {
   state: StereoState;
@@ -239,33 +240,63 @@ const cassette = (deck: 'A' | 'B'): Painter => (ctx, f, w, h) => {
   const running = state.power && state.playing && state.source === 'tape' && (deck === 'A' || state.rec);
   ctx.fillStyle = '#0c0d0f';
   ctx.fillRect(0, 0, w, h);
-  // cassette shell
+  // cassette shell: both decks hold a black tape with a polished chrome label
   ctx.save();
-  roundRect(ctx, 2, 2, w - 4, h + 4, 2);
-  ctx.fillStyle = deck === 'A' ? '#c9c4b6' : '#30353d';
+  roundRect(ctx, 2, 2, w - 4, h + 4, 2.5);
+  ctx.fillStyle = '#121316';
   ctx.fill();
-  // label
-  roundRect(ctx, 6, 3, w - 12, 9.5, 0.8);
-  ctx.fillStyle = deck === 'A' ? '#f2ede0' : '#e9e4d6';
+  ctx.clip();
+  ctx.fillStyle = 'rgba(255,255,255,0.035)';
+  for (let y = 3; y < h; y += 1.1) ctx.fillRect(2, y, w - 4, 0.3);
+  ctx.restore();
+  // screws in the corners
+  for (const [x, y] of [[4.6, 4.6], [w - 4.6, 4.6], [4.6, h - 2.5], [w - 4.6, h - 2.5]]) {
+    ctx.fillStyle = '#8b9099';
+    ctx.beginPath(); ctx.arc(x, y, 1, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.fillRect(x - 0.6, y - 0.12, 1.2, 0.24);
+  }
+  // chrome label
+  roundRect(ctx, 7, 3.5, w - 14, 11, 0.8);
+  const chrome = ctx.createLinearGradient(0, 3.5, 0, 14.5);
+  chrome.addColorStop(0, '#f4f5f7');
+  chrome.addColorStop(0.45, '#c3c7ce');
+  chrome.addColorStop(0.5, '#7e848d');
+  chrome.addColorStop(0.62, '#b7bcc4');
+  chrome.addColorStop(1, '#eef0f3');
+  ctx.fillStyle = chrome;
   ctx.fill();
-  ctx.fillStyle = deck === 'A' ? f.color : '#ff6a5c';
-  ctx.globalAlpha = 0.9;
-  ctx.fillRect(6, 3, w - 12, 1.4);
-  ctx.globalAlpha = 1;
+  // a soft diagonal shine across the metal
+  ctx.save();
+  roundRect(ctx, 7, 3.5, w - 14, 11, 0.8);
+  ctx.clip();
+  const shine = ctx.createLinearGradient(w * 0.45, 3.5, w * 0.62, 14.5);
+  shine.addColorStop(0, 'rgba(255,255,255,0)');
+  shine.addColorStop(0.5, 'rgba(255,255,255,0.55)');
+  shine.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = shine;
+  ctx.fillRect(7, 3.5, w - 14, 11);
   ctx.restore();
   if (deck === 'A') {
-    text(ctx, `${f.track.album.toUpperCase()}`, 9, 7.6, { size: 2.6, color: '#222', spacing: 0.08 });
-    text(ctx, `SIDE A · ${f.track.artist.toUpperCase()}`, w - 9, 10.3, { size: 1.7, color: '#555', align: 'right' });
-    text(ctx, 'C60', w - 9, 6.6, { size: 2.2, color: '#222', align: 'right' });
+    text(ctx, 'RADIO THANH', 10, 6.2, { size: 2.6, color: '#15171b', spacing: 0.35 });
+    text(ctx, 'METAL  \u00b7  C60', 10, 8.8, { size: 1.6, color: '#3a3e45', spacing: 0.2 });
+    text(ctx, `${f.track.album.toLowerCase()} \u2014 ${f.track.artist.toLowerCase()}`, 10, 12.4, { size: 2.6, color: '#14161a', italic: true, spacing: 0.02 });
   } else {
-    text(ctx, 'mixtape for the radio', 9, 8, { size: 3, color: '#2a3a7a', italic: true, spacing: 0.02 });
-    text(ctx, 'C90', w - 9, 6.6, { size: 2.2, color: '#222', align: 'right' });
+    text(ctx, 'METAL', 10, 6.2, { size: 2.6, color: '#15171b', spacing: 0.35 });
+    text(ctx, 'TYPE IV  \u00b7  C90', 10, 8.8, { size: 1.6, color: '#3a3e45', spacing: 0.2 });
+    text(ctx, 'mixtape for the radio', 10, 12.4, { size: 2.6, color: '#14161a', italic: true, spacing: 0.02 });
   }
+  ctx.fillStyle = '#15171b';
+  ctx.beginPath(); ctx.arc(w - 12.5, 10.3, 2.8, 0, Math.PI * 2); ctx.fill();
+  text(ctx, deck, w - 12.5, 10.4, { size: 3.6, color: '#f4f5f7', align: 'center' });
   // window with the tape packs and hubs
   ctx.save();
-  roundRect(ctx, 20, 16, w - 40, 15, 3);
+  roundRect(ctx, 20, 16.5, w - 40, 14.5, 3);
   ctx.fillStyle = '#16171a';
   ctx.fill();
+  ctx.strokeStyle = 'rgba(200,205,215,0.5)';
+  ctx.lineWidth = 0.4;
+  ctx.stroke();
   ctx.clip();
   const cy = 23.5;
   const hubs = [w * 0.33, w * 0.67];
@@ -397,13 +428,17 @@ const signature = (id: string, f: Frame) => {
 /** Before launch the public site shows COMING SOON on every display (VITE_COMING_SOON=1). */
 export const COMING_SOON = import.meta.env.VITE_COMING_SOON === '1';
 
-const comingSoonPainter: Painter = (ctx, f, w, h) => {
-  const words = w / h > 3.2 ? ['COMING SOON'] : ['COMING', 'SOON'];
-  const longest = Math.max(...words.map((x) => x.length));
-  const size = Math.min((h * 0.62) / words.length, (w * 0.88) / (longest * 0.72));
-  const lineH = size * 1.15;
-  const top = h / 2 - (lineH * (words.length - 1)) / 2;
-  words.forEach((word, i) => glowText(ctx, word, w / 2, top + i * lineH, size, f.color, f.state.power, 'center'));
+// COMING SOON and radio thanh taking turns on the displays, in the slimy lettering (slime.ts).
+const comingSoonPainter = (ctx: CanvasRenderingContext2D, f: Frame, text: string) => {
+  const W = ctx.canvas.width;
+  const H = ctx.canvas.height;
+  // short displays get one line, small ones split the words over two lines
+  const lines = W / H < 3 ? text.split(' ') : [text];
+  const art = slimeText(lines, W, H, { lit: f.state.power });
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(art, 0, 0);
+  ctx.restore();
 };
 
 export const createDisplay = (def: DisplayDef): LiveDisplay => {
@@ -413,14 +448,16 @@ export const createDisplay = (def: DisplayDef): LiveDisplay => {
   const ctx = canvas.getContext('2d')!;
   const crt = def.id !== 'tapeA' && def.id !== 'tapeB';
   const soon = COMING_SOON && crt;
-  const painter = soon ? comingSoonPainter : PAINTERS[def.id];
+  // the displays take turns from top to bottom: radio thanh, COMING SOON, radio thanh, ...
+  const soonText = def.id === 'amp' || def.id === 'tapeMid' ? 'COMING SOON' : 'radio thanh';
+  const painter: Painter = soon ? (c, f) => comingSoonPainter(c, f, soonText) : PAINTERS[def.id];
   const peaks: number[] = [];
   let last: string | null | undefined;
   return {
     def,
     canvas,
     paint: (frame, force = false) => {
-      const sig = soon ? `soon|${frame.state.power}|${frame.color}` : signature(def.id, frame);
+      const sig = soon ? `soon|${frame.state.power}|${frame.color}|${slimeReady()}` : signature(def.id, frame);
       if (!force && sig !== null && sig === last) return false;
       last = sig;
       ctx.setTransform(1, 0, 0, 1, 0, 0);

@@ -19,8 +19,29 @@ const brushed = (ctx: CanvasRenderingContext2D, x: number, y: number, w: number,
   ctx.restore();
 };
 
-const wordmark = (ctx: CanvasRenderingContext2D, x: number, y: number, size = 6.4, align: CanvasTextAlign = 'left') =>
-  text(ctx, BRAND, x, y, { size, spacing: 0.2, weight: size * 0.06, color: '#ecebe4', align });
+// the brand on every unit: THANH in polished chrome, a dark drop shadow, a sky-to-horizon
+// gradient like real chrome lettering, and a bright edge along the top
+const wordmark = (ctx: CanvasRenderingContext2D, x: number, y: number, size = 6.4, align: CanvasTextAlign = 'left') => {
+  const opts = { size, spacing: 0.2, weight: size * 0.06, align };
+  text(ctx, BRAND, x + size * 0.04, y + size * 0.06, { ...opts, color: '#060708' });
+  const g = ctx.createLinearGradient(0, y - size * 0.42, 0, y + size * 0.42);
+  g.addColorStop(0, '#ffffff');
+  g.addColorStop(0.3, '#e9ecf1');
+  g.addColorStop(0.47, '#9aa1ab');
+  g.addColorStop(0.53, '#4f555e');
+  g.addColorStop(0.62, '#8b919a');
+  g.addColorStop(0.85, '#e2e5ea');
+  g.addColorStop(1, '#ffffff');
+  text(ctx, BRAND, x, y, { ...opts, color: g as unknown as string });
+  // thin white shine on the upper half of the letters
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x - size * 10, y - size, size * 20, size * 0.62);
+  ctx.clip();
+  ctx.globalAlpha = 0.55;
+  text(ctx, BRAND, x - size * 0.02, y - size * 0.03, { ...opts, color: '#ffffff', weight: 0 });
+  ctx.restore();
+};
 
 const displayWindow = (ctx: CanvasRenderingContext2D, r: Rect) => {
   ctx.save();
