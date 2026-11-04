@@ -132,9 +132,25 @@ const setTicker = (n: Now) => {
   const half = text.repeat(copies);
   tickerA.textContent = half;
   tickerB.textContent = half;
-  tickerHalf = Math.round(tickerA.getBoundingClientRect().width);
+  measureTicker();
 };
-addEventListener('resize', () => { tickerText = ''; });
+// The loop length is the real distance between the two halves. It is measured again once the
+// pixel font has loaded (before that the fallback font gives a wrong width, which made the strip
+// jump back too early or too late) and whenever the strip itself changes size.
+const measureTicker = () => {
+  const w = tickerB.getBoundingClientRect().left - tickerA.getBoundingClientRect().left;
+  if (w > 0) tickerHalf = w;
+  if (tickerHalf > 0) tickerX = ((tickerX % tickerHalf) - tickerHalf) % tickerHalf;
+};
+let tickerWidth = window.innerWidth;
+addEventListener('resize', () => {
+  // only the width matters: on a phone the address bar sliding in and out is a height change
+  if (window.innerWidth === tickerWidth) return;
+  tickerWidth = window.innerWidth;
+  tickerText = '';
+});
+void document.fonts?.ready.then(() => { tickerText = ''; });
+if ('ResizeObserver' in window) new ResizeObserver(() => measureTicker()).observe(tickerA);
 
 // The ticker moves a whole number of pixels every screen refresh, so the pixel font never
 // lands between pixels (that uneven 1px/0px stepping is what looks like stutter).
@@ -151,8 +167,8 @@ const scrollTicker = (now: number) => {
     // about 60 px per second, rounded to whole pixels per frame (1 px at 60 Hz, 1 px at 120 Hz is 120 px/s, so use the frame time)
     const step = Math.max(1, Math.round((60 * frameMs) / 1000));
     tickerX -= step;
-    if (tickerX <= -tickerHalf) tickerX += tickerHalf;
-    tickerTrack.style.transform = `translate3d(${tickerX}px, 0, 0)`;
+    while (tickerX <= -tickerHalf) tickerX += tickerHalf;
+    tickerTrack.style.transform = `translate3d(${Math.round(tickerX)}px, 0, 0)`;
   }
   requestAnimationFrame(scrollTicker);
 };
