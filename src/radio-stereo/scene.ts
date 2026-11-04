@@ -7,6 +7,7 @@ import {
   type Action, type ButtonDef, type Rect, type UnitDef, type UnitId,
 } from './layout';
 import { buildAtlas } from './atlas';
+import { slimeFontReady, slimeText } from './slime';
 import { createDisplay, type Frame, type LiveDisplay } from './displays';
 import type { StereoController } from './controller';
 import { LensPass, lensToSource, sourceFov } from './post';
@@ -421,8 +422,13 @@ export const createStereoScene = async (
   const matMesh = new THREE.Mesh(bag(new THREE.CylinderGeometry(146, 146, 2, 160)), [darkMat, bag(new THREE.MeshStandardMaterial({ map: matTex, roughness: 0.9 })), darkMat]);
   matMesh.position.y = 12.2;
   spin.add(matMesh);
-  const first = controller.tracks[0];
-  const recordTex = bag(canvasTexture(recordCanvas(first?.album ?? 'radio', first?.artist ?? 'thanh'), renderer));
+  const recordTex = bag(canvasTexture(recordCanvas(), renderer));
+  // the white label gets the slime radio thanh logo as soon as the font has loaded
+  void slimeFontReady.then(() => {
+    const piece = slimeText(['radio thanh'], 900, 240, { palette: 'ink', rim: false, seed: 11, thorns: 0.8 });
+    recordTex.image = recordCanvas(piece);
+    recordTex.needsUpdate = true;
+  });
   const recordMat = bag(new THREE.MeshPhysicalMaterial({ map: recordTex, roughness: 0.28, metalness: 0.1, clearcoat: 0.6, clearcoatRoughness: 0.2 }));
   const record = new THREE.Mesh(bag(new THREE.CylinderGeometry(151, 151, 1.6, 192)), [darkMat, recordMat, darkMat]);
   record.position.y = 14;

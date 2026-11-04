@@ -4,6 +4,7 @@ import {
   atlasOffset, type ButtonDef, type Rect, type UnitDef, type UnitId,
 } from './layout';
 import { INK, INK_DIM, icon, plastic, roundRect, seeded, text } from './draw';
+import { slimeFontReady, slimeText } from './slime';
 
 const BRAND = 'THANH';
 
@@ -19,8 +20,18 @@ const brushed = (ctx: CanvasRenderingContext2D, x: number, y: number, w: number,
   ctx.restore();
 };
 
-const wordmark = (ctx: CanvasRenderingContext2D, x: number, y: number, size = 6.4, align: CanvasTextAlign = 'left') =>
-  text(ctx, BRAND, x, y, { size, spacing: 0.2, weight: size * 0.06, color: '#ecebe4', align });
+// the brand on every unit: the slime "thanh" logo in polished chrome (falls back to plain text)
+let chromeLogo: HTMLCanvasElement | null = null;
+const wordmark = (ctx: CanvasRenderingContext2D, x: number, y: number, size = 6.4, align: CanvasTextAlign = 'left') => {
+  if (!chromeLogo) {
+    text(ctx, BRAND, x, y, { size, spacing: 0.2, weight: size * 0.06, color: '#ecebe4', align });
+    return;
+  }
+  const h = size * 2.5;
+  const w = h * (chromeLogo.width / chromeLogo.height);
+  const left = align === 'center' ? x - w / 2 : align === 'right' ? x - w * 0.9 : x - w * 0.1;
+  ctx.drawImage(chromeLogo, left, y - h / 2, w, h);
+};
 
 const displayWindow = (ctx: CanvasRenderingContext2D, r: Rect) => {
   ctx.save();
@@ -266,6 +277,8 @@ const drawExtras = (ctx: CanvasRenderingContext2D) => {
 
 /** Builds the full atlas. Waits for the site's Eurostile font so the labels match the rest of the site. */
 export const buildAtlas = async () => {
+  await Promise.race([slimeFontReady, new Promise((resolve) => setTimeout(resolve, 2500))]);
+  chromeLogo = slimeText(['thanh'], 400, 190, { palette: 'chrome', rim: false, seed: 5 });
   try {
     await Promise.race([
       document.fonts.load(`20px Eurostile`),

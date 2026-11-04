@@ -1,5 +1,4 @@
 // Canvas textures for the turntable, CD and knobs.
-import { text } from './draw';
 
 export const ACCENT_RED = '#ff1f2d';
 
@@ -11,7 +10,7 @@ export const makeCanvas = (size: number, draw: (ctx: CanvasRenderingContext2D, s
   return c;
 };
 
-export const recordCanvas = (album: string, artist: string) => makeCanvas(1024, (ctx, s) => {
+export const recordCanvas = (logo?: HTMLCanvasElement) => makeCanvas(1024, (ctx, s) => {
   const c = s / 2;
   ctx.fillStyle = '#0b0b0c';
   ctx.fillRect(0, 0, s, s);
@@ -27,22 +26,20 @@ export const recordCanvas = (album: string, artist: string) => makeCanvas(1024, 
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(c, c, c * f, 0, Math.PI * 2); ctx.stroke();
   }
-  // label
+  // clean pale label with only the logo, printed in green ink as an outline graffiti piece
   const lr = c * 0.33;
-  ctx.fillStyle = '#efe9dc';
+  ctx.fillStyle = '#eef2e4';
   ctx.beginPath(); ctx.arc(c, c, lr, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = ACCENT_RED;
-  ctx.beginPath(); ctx.arc(c, c, lr, Math.PI * 1.08, Math.PI * 1.92); ctx.closePath(); ctx.fill();
-  ctx.save();
-  ctx.translate(c, c);
-  ctx.scale(s / 300, s / 300);
-  text(ctx, 'THANH', 0, -31, { size: 9, align: 'center', color: '#ffffff', spacing: 0.25, weight: 0.4 });
-  text(ctx, album.toUpperCase(), 0, -10, { size: 6.4, align: 'center', color: '#1d1d1d', spacing: 0.12 });
-  text(ctx, artist.toUpperCase(), 0, 0, { size: 5, align: 'center', color: '#555', spacing: 0.15 });
-  text(ctx, 'SIDE A', -32, 22, { size: 4, align: 'center', color: '#555' });
-  text(ctx, '33⅓', 32, 22, { size: 4.6, align: 'center', color: '#555' });
-  text(ctx, 'STEREO', 0, 36, { size: 3.6, align: 'center', color: '#777', spacing: 0.3 });
-  ctx.restore();
+  if (logo) {
+    // one line, slightly tilted, across the lower half of the label
+    ctx.save();
+    ctx.translate(c, c + lr * 0.4);
+    ctx.rotate(-0.12);
+    const w = lr * 1.85;
+    const h = w * (logo.height / logo.width);
+    ctx.drawImage(logo, -w / 2, -h / 2, w, h);
+    ctx.restore();
+  }
   ctx.fillStyle = '#c8c4b8';
   ctx.beginPath(); ctx.arc(c, c, 5, 0, Math.PI * 2); ctx.fill();
 });

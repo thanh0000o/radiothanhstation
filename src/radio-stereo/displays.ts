@@ -2,7 +2,7 @@
 import { EQ_PRESETS, type DisplayDef } from './layout';
 import type { StereoState, Track } from './controller';
 import { FONT, roundRect, seg7Text, text } from './draw';
-import logoFontUrl from '@fontsource/antonio/files/antonio-latin-700-normal.woff2';
+import { slimeText, slimeReady } from './slime';
 
 export type Frame = {
   state: StereoState;
@@ -398,181 +398,16 @@ const signature = (id: string, f: Frame) => {
 /** Before launch the public site shows COMING SOON on every display (VITE_COMING_SOON=1). */
 export const COMING_SOON = import.meta.env.VITE_COMING_SOON === '1';
 
-// COMING SOON over "radio thanh", in a slimy Y2K style: tall condensed lime letters with thorny
-// bumps along the edges, a fat black outline and a glossy bevel, like an early-2000s web logo.
-const LOGO_FONT = "'Antonio', 'Eurostile', sans-serif";
-let logoFontReady = false;
-if (COMING_SOON && typeof document !== 'undefined') {
-  const face = new FontFace('Antonio', `url(${logoFontUrl})`, { weight: '700' });
-  face.load().then((loaded) => { document.fonts.add(loaded); logoFontReady = true; }).catch(() => { logoFontReady = true; });
-}
-
-const seeded = (seed: number) => () => {
-  seed = (seed * 16807) % 2147483647;
-  return (seed - 1) / 2147483646;
-};
-
-const offscreen = (w: number, h: number) => {
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  return [c, c.getContext('2d', { willReadFrequently: true })!] as const;
-};
-
-/** Box blur of a single channel, a few passes look like a gaussian. */
-const blur = (src: Float32Array, w: number, h: number, r: number, passes = 2): Float32Array => {
-  let a: Float32Array = src;
-  let b: Float32Array = new Float32Array(a.length);
-  for (let p = 0; p < passes; p++) {
-    for (let y = 0; y < h; y++) {
-      let acc = 0;
-      const row = y * w;
-      for (let x = -r; x <= r; x++) acc += a[row + Math.min(w - 1, Math.max(0, x))];
-      for (let x = 0; x < w; x++) {
-        b[row + x] = acc / (2 * r + 1);
-        acc += a[row + Math.min(w - 1, x + r + 1)] - a[row + Math.max(0, x - r)];
-      }
-    }
-    [a, b] = [b, a];
-    for (let x = 0; x < w; x++) {
-      let acc = 0;
-      for (let y = -r; y <= r; y++) acc += a[Math.min(h - 1, Math.max(0, y)) * w + x];
-      for (let y = 0; y < h; y++) {
-        b[y * w + x] = acc / (2 * r + 1);
-        acc += a[Math.min(h - 1, y + r + 1) * w + x] - a[Math.max(0, y - r) * w + x];
-      }
-    }
-    [a, b] = [b, a];
-  }
-  return a;
-};
-
+// COMING SOON and radio thanh taking turns on the displays, in the slimy lettering (slime.ts).
 const comingSoonPainter = (ctx: CanvasRenderingContext2D, f: Frame, text: string) => {
-  const canvas = ctx.canvas;
-  const W = canvas.width;
-  const H = canvas.height;
-  const lit = f.state.power;
-  const rand = seeded(W * 31 + H * 7);
+  const W = ctx.canvas.width;
+  const H = ctx.canvas.height;
   // short displays get one line, small ones split the words over two lines
   const lines = W / H < 3 ? text.split(' ') : [text];
-
-  // 1. the letters as a white mask, tall and condensed, each line stretched to the same width
-  const [, m] = offscreen(W, H);
-  m.fillStyle = '#fff';
-  m.textAlign = 'center';
-  m.textBaseline = 'middle';
-  const padX = W * 0.07;
-  const padY = H * 0.1;
-  const lineH = (H - padY * 2) / lines.length;
-  lines.forEach((line, i) => {
-    const size = lineH * 0.88;
-    m.font = `700 ${size}px ${LOGO_FONT}`;
-    (m as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${Math.round(size * 0.07)}px`;
-    const natural = m.measureText(line).width;
-    const target = W - padX * 2;
-    m.save();
-    m.translate(W / 2, padY + lineH * (i + 0.5) + lineH * 0.04);
-    m.scale(Math.min(1.12, target / natural), 1);
-    m.fillText(line, 0, 0);
-    m.restore();
-  });
-
-  // 2. thorny bumps: little spikes and blobs growing out of the edges
-  const base = m.getImageData(0, 0, W, H).data;
-  const alpha = new Float32Array(W * H);
-  for (let i = 0; i < alpha.length; i++) alpha[i] = base[i * 4 + 3] / 255;
-  const soft = blur(alpha, W, H, Math.max(1, Math.round(H * 0.012)));
-  const unit = lineH * 0.04;
-  const step = Math.max(2, Math.round(unit * 0.5));
-  for (let y = step; y < H - step; y += step) {
-    for (let x = step; x < W - step; x += step) {
-      const i = y * W + x;
-      if (alpha[i] < 0.5) continue;
-      const edge = alpha[i - step] < 0.5 || alpha[i + step] < 0.5 || alpha[i - step * W] < 0.5 || alpha[i + step * W] < 0.5;
-      if (!edge || rand() > 0.5) continue;
-      let nx = soft[i - 1] - soft[i + 1];
-      let ny = soft[i - W] - soft[i + W];
-      const len = Math.hypot(nx, ny) || 1;
-      nx /= len; ny /= len;
-      // only grow outward into open space, never into the holes of a, d, o and so on
-      const open = (k: number) => {
-        const px = Math.round(x + nx * unit * k);
-        const py = Math.round(y + ny * unit * k);
-        return px < 0 || py < 0 || px >= W || py >= H || alpha[py * W + px] < 0.5;
-      };
-      if (!open(2.5) || !open(5) || !open(8)) continue;
-      if (rand() < 0.72) {
-        // a thorn pointing outward, a bit sideways
-        const l = unit * (0.9 + rand() * 1.8);
-        const wd = unit * (0.45 + rand() * 0.45);
-        const tx = nx * 0.85 + (rand() - 0.5) * 0.6;
-        const ty = ny * 0.85 + (rand() - 0.5) * 0.6;
-        m.beginPath();
-        m.moveTo(x - ny * wd, y + nx * wd);
-        m.lineTo(x + tx * l, y + ty * l);
-        m.lineTo(x + ny * wd, y - nx * wd);
-        m.closePath();
-        m.fill();
-      } else {
-        m.beginPath();
-        m.arc(x + nx * unit * 0.5, y + ny * unit * 0.5, unit * (0.4 + rand() * 0.45), 0, Math.PI * 2);
-        m.fill();
-      }
-    }
-  }
-  const grown = m.getImageData(0, 0, W, H).data;
-  const shape = new Float32Array(W * H);
-  for (let i = 0; i < shape.length; i++) shape[i] = grown[i * 4 + 3] / 255;
-
-  // 3. outline: the shape grown by a few pixels (fat black edge) and a little more (dim neon rim)
-  const ring = (r: number) => {
-    const g = blur(shape, W, H, Math.max(1, Math.round(r)), 1);
-    for (let i = 0; i < g.length; i++) g[i] = g[i] > 0.12 ? Math.min(1, g[i] * 3) : 0;
-    return g;
-  };
-  const outline = ring(unit * 0.45);
-  const rim = ring(unit * 0.8);
-
-  // 4. glossy bevel: a height map from the blurred shape, lit from the upper left
-  const height = blur(shape, W, H, Math.max(1, Math.round(unit * 0.45)), 2);
-  const [out, o] = offscreen(W, H);
-  const img = o.createImageData(W, H);
-  const d = img.data;
-  const lime = [186, 255, 70];
-  const dim = lit ? 1 : 0.1;
-  for (let y = 1; y < H - 1; y++) {
-    for (let x = 1; x < W - 1; x++) {
-      const i = y * W + x;
-      const k = i * 4;
-      const s = shape[i];
-      if (s > 0.02) {
-        const gx = height[i + 1] - height[i - 1];
-        const gy = height[i + W] - height[i - W];
-        const light = Math.max(-1, Math.min(1, (-gx - gy) * 9));
-        const spec = Math.pow(Math.max(0, light), 5) * 1.3;
-        const shade = 0.78 + light * 0.34 - (1 - height[i]) * 0.4;
-        const r = Math.min(255, lime[0] * shade + 255 * spec);
-        const g = Math.min(255, lime[1] * shade + 255 * spec);
-        const b = Math.min(255, lime[2] * shade + 255 * spec);
-        // fill over a black outline
-        d[k] = r * s;
-        d[k + 1] = g * s;
-        d[k + 2] = b * s;
-        d[k + 3] = 255 * Math.max(s, outline[i]) * dim;
-      } else if (outline[i] > 0) {
-        d[k] = 6; d[k + 1] = 10; d[k + 2] = 6;
-        d[k + 3] = 255 * outline[i] * dim;
-      } else if (rim[i] > 0) {
-        // dim neon halo so the black outline stands out on the dark display
-        d[k] = 60; d[k + 1] = 190; d[k + 2] = 40;
-        d[k + 3] = 190 * rim[i] * dim;
-      }
-    }
-  }
-  o.putImageData(img, 0, 0);
+  const art = slimeText(lines, W, H, { lit: f.state.power });
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.drawImage(out, 0, 0);
+  ctx.drawImage(art, 0, 0);
   ctx.restore();
 };
 
@@ -592,7 +427,7 @@ export const createDisplay = (def: DisplayDef): LiveDisplay => {
     def,
     canvas,
     paint: (frame, force = false) => {
-      const sig = soon ? `soon|${frame.state.power}|${frame.color}|${logoFontReady}` : signature(def.id, frame);
+      const sig = soon ? `soon|${frame.state.power}|${frame.color}|${slimeReady()}` : signature(def.id, frame);
       if (!force && sig !== null && sig === last) return false;
       last = sig;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
