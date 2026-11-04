@@ -437,6 +437,32 @@ const comingSoonPainter = (ctx: CanvasRenderingContext2D, f: Frame, text: string
   const art = slimeText(lines, W, H, { lit: f.state.power });
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (f.state.power) {
+    // glow: the letters drawn a few times with a soft green halo behind them, a wide faint one
+    // and a tighter brighter one, so the light seems to bleed out of the glass
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.shadowColor = 'rgba(110, 255, 60, 0.9)';
+    for (const [blur, alpha] of [[H * 0.32, 0.55], [H * 0.12, 0.7]] as const) {
+      ctx.shadowBlur = blur;
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(art, 0, 0);
+    }
+    ctx.shadowBlur = 0;
+    ctx.globalAlpha = 1;
+    // flare: a thin horizontal streak of light through the middle, like on an old camera lens
+    const flare = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, W * 0.55);
+    flare.addColorStop(0, 'rgba(190, 255, 150, 0.35)');
+    flare.addColorStop(0.35, 'rgba(110, 255, 60, 0.12)');
+    flare.addColorStop(1, 'rgba(110, 255, 60, 0)');
+    ctx.save();
+    ctx.translate(0, H / 2);
+    ctx.scale(1, 0.09);
+    ctx.translate(0, -H / 2);
+    ctx.fillStyle = flare;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+    ctx.globalCompositeOperation = 'source-over';
+  }
   ctx.drawImage(art, 0, 0);
   ctx.restore();
 };
