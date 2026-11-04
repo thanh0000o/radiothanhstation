@@ -241,32 +241,94 @@ const cassette = (deck: 'A' | 'B'): Painter => (ctx, f, w, h) => {
   ctx.fillStyle = '#0c0d0f';
   ctx.fillRect(0, 0, w, h);
   // cassette shell
+  // A: see-through green Y2K plastic with the insides showing; B: black metal tape with a chrome label
   ctx.save();
-  roundRect(ctx, 2, 2, w - 4, h + 4, 2);
-  ctx.fillStyle = deck === 'A' ? '#c9c4b6' : '#30353d';
-  ctx.fill();
-  // label
-  roundRect(ctx, 6, 3, w - 12, 9.5, 0.8);
-  ctx.fillStyle = deck === 'A' ? '#f2ede0' : '#e9e4d6';
-  ctx.fill();
-  ctx.fillStyle = deck === 'A' ? f.color : '#ff6a5c';
-  ctx.globalAlpha = 0.9;
-  ctx.fillRect(6, 3, w - 12, 1.4);
-  ctx.globalAlpha = 1;
-  ctx.restore();
+  roundRect(ctx, 2, 2, w - 4, h + 4, 2.5);
   if (deck === 'A') {
-    text(ctx, `${f.track.album.toUpperCase()}`, 9, 7.6, { size: 2.6, color: '#222', spacing: 0.08 });
-    text(ctx, `SIDE A · ${f.track.artist.toUpperCase()}`, w - 9, 10.3, { size: 1.7, color: '#555', align: 'right' });
-    text(ctx, 'C60', w - 9, 6.6, { size: 2.2, color: '#222', align: 'right' });
+    const shell = ctx.createLinearGradient(0, 0, 0, h);
+    shell.addColorStop(0, 'rgba(70, 200, 95, 0.95)');
+    shell.addColorStop(1, 'rgba(20, 110, 45, 0.95)');
+    ctx.fillStyle = shell;
+    ctx.fill();
+    ctx.clip();
+    // parts inside the clear shell
+    ctx.fillStyle = 'rgba(8, 40, 15, 0.35)';
+    for (const [x, y, r] of [[8, 36, 2.2], [w - 8, 36, 2.2], [w / 2, 37, 1.6], [12, 16, 1.3], [w - 12, 16, 1.3]]) {
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillRect(24, 33, w - 48, 1.2);
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    ctx.fillRect(2, 2, w - 4, 3);
   } else {
-    text(ctx, 'mixtape for the radio', 9, 8, { size: 3, color: '#2a3a7a', italic: true, spacing: 0.02 });
-    text(ctx, 'C90', w - 9, 6.6, { size: 2.2, color: '#222', align: 'right' });
+    ctx.fillStyle = '#121316';
+    ctx.fill();
+    ctx.clip();
+    ctx.fillStyle = 'rgba(255,255,255,0.035)';
+    for (let y = 3; y < h; y += 1.1) ctx.fillRect(2, y, w - 4, 0.3);
+  }
+  ctx.restore();
+  // screws in the corners
+  for (const [x, y] of [[4.6, 4.6], [w - 4.6, 4.6], [4.6, h - 2.5], [w - 4.6, h - 2.5]]) {
+    ctx.fillStyle = deck === 'A' ? 'rgba(220,255,220,0.8)' : '#8b9099';
+    ctx.beginPath(); ctx.arc(x, y, 1, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.fillRect(x - 0.6, y - 0.12, 1.2, 0.24);
+  }
+  // label
+  if (deck === 'A') {
+    roundRect(ctx, 7, 3.5, w - 14, 11, 0.8);
+    ctx.fillStyle = '#f6f4ec';
+    ctx.fill();
+    ctx.fillStyle = '#9dff3a';
+    ctx.fillRect(7, 3.5, w - 14, 2.6);
+    text(ctx, 'RADIO THANH', 10, 4.85, { size: 1.9, color: '#103a12', spacing: 0.3 });
+    text(ctx, 'HIGH BIAS  \u00b7  C60', w - 10, 4.85, { size: 1.6, color: '#103a12', align: 'right', spacing: 0.2 });
+    // hand-written on the lines
+    ctx.strokeStyle = 'rgba(40, 120, 50, 0.25)';
+    ctx.lineWidth = 0.15;
+    for (const y of [10, 13]) { ctx.beginPath(); ctx.moveTo(10, y); ctx.lineTo(w - 18, y); ctx.stroke(); }
+    text(ctx, `${f.track.album.toLowerCase()} \u2014 ${f.track.artist.toLowerCase()}`, 10, 9.1, { size: 3, color: '#1c7a24', italic: true, spacing: 0.02 });
+    text(ctx, 'side a, brussels', 10, 12.4, { size: 2, color: '#3d8f45', italic: true });
+    ctx.fillStyle = '#1c7a24';
+    ctx.beginPath(); ctx.arc(w - 12.5, 10.3, 2.8, 0, Math.PI * 2); ctx.fill();
+    text(ctx, 'A', w - 12.5, 10.4, { size: 3.6, color: '#f6f4ec', align: 'center' });
+  } else {
+    roundRect(ctx, 7, 3.5, w - 14, 11, 0.8);
+    const chrome = ctx.createLinearGradient(0, 3.5, 0, 14.5);
+    chrome.addColorStop(0, '#f4f5f7');
+    chrome.addColorStop(0.45, '#c3c7ce');
+    chrome.addColorStop(0.5, '#7e848d');
+    chrome.addColorStop(0.62, '#b7bcc4');
+    chrome.addColorStop(1, '#eef0f3');
+    ctx.fillStyle = chrome;
+    ctx.fill();
+    ctx.save();
+    roundRect(ctx, 7, 3.5, w - 14, 11, 0.8);
+    ctx.clip();
+    // sunset stripes running across
+    ['#ff4fa0', '#ff8a3d', '#ffd23f', '#39ff14'].forEach((col, i) => {
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      const x0 = w * 0.56 + i * 4.2;
+      ctx.moveTo(x0, 14.5); ctx.lineTo(x0 + 6, 3.5); ctx.lineTo(x0 + 8.8, 3.5); ctx.lineTo(x0 + 2.8, 14.5);
+      ctx.closePath(); ctx.fill();
+    });
+    ctx.restore();
+    text(ctx, 'METAL', 10, 6.2, { size: 2.6, color: '#15171b', spacing: 0.35 });
+    text(ctx, 'TYPE IV  \u00b7  C90', 10, 8.8, { size: 1.6, color: '#3a3e45', spacing: 0.2 });
+    text(ctx, 'mixtape for the radio', 10, 12.4, { size: 2.6, color: '#14161a', italic: true, spacing: 0.02 });
+    ctx.fillStyle = '#15171b';
+    ctx.beginPath(); ctx.arc(w - 12.5, 10.3, 2.8, 0, Math.PI * 2); ctx.fill();
+    text(ctx, 'B', w - 12.5, 10.4, { size: 3.6, color: '#f4f5f7', align: 'center' });
   }
   // window with the tape packs and hubs
   ctx.save();
-  roundRect(ctx, 20, 16, w - 40, 15, 3);
-  ctx.fillStyle = '#16171a';
+  roundRect(ctx, 20, 16.5, w - 40, 14.5, 3);
+  ctx.fillStyle = deck === 'A' ? '#0d2414' : '#16171a';
   ctx.fill();
+  ctx.strokeStyle = deck === 'A' ? 'rgba(200,255,200,0.5)' : 'rgba(200,205,215,0.5)';
+  ctx.lineWidth = 0.4;
+  ctx.stroke();
   ctx.clip();
   const cy = 23.5;
   const hubs = [w * 0.33, w * 0.67];
