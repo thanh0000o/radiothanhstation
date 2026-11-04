@@ -90,8 +90,10 @@ const inkPrint = (mask: HTMLCanvasElement, W: number, H: number, lineH: number, 
   const line = lineH * 0.05;
   const drop = lineH * 0.075;
   const dilate = (ctx: CanvasRenderingContext2D, dx: number, dy: number) => {
-    for (let i = 0; i < 20; i++) {
-      const a = (i / 20) * Math.PI * 2;
+    // enough directions that the outline stays round, also at poster size
+    const n = Math.max(20, Math.min(72, Math.round(line * 1.5)));
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
       ctx.drawImage(inked, dx + Math.cos(a) * line, dy + Math.sin(a) * line);
     }
   };
