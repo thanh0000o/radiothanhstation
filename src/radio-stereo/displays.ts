@@ -2,6 +2,7 @@
 import { EQ_PRESETS, type DisplayDef } from './layout';
 import type { StereoState, Track } from './controller';
 import { FONT, roundRect, seg7Text, text } from './draw';
+import tagFontUrl from '@fontsource/sedgwick-ave-display/files/sedgwick-ave-display-latin-400-normal.woff2';
 
 export type Frame = {
   state: StereoState;
@@ -397,13 +398,125 @@ const signature = (id: string, f: Frame) => {
 /** Before launch the public site shows COMING SOON on every display (VITE_COMING_SOON=1). */
 export const COMING_SOON = import.meta.env.VITE_COMING_SOON === '1';
 
+// Graffiti tag for COMING SOON: Sedgwick Ave Display, letters sprayed at a slant that bounce
+// up and down, a fat outline, paint drips and some loose spray dots, all in the display's neon.
+const TAG_FONT = "'Sedgwick Ave Display', 'Eurostile', sans-serif";
+let tagFontReady = false;
+if (COMING_SOON && typeof document !== 'undefined') {
+  const face = new FontFace('Sedgwick Ave Display', `url(${tagFontUrl})`);
+  face.load().then((loaded) => { document.fonts.add(loaded); tagFontReady = true; }).catch(() => { tagFontReady = true; });
+}
+
+const seeded = (seed: number) => () => {
+  seed = (seed * 16807) % 2147483647;
+  return (seed - 1) / 2147483646;
+};
+
 const comingSoonPainter: Painter = (ctx, f, w, h) => {
-  const words = w / h > 3.2 ? ['COMING SOON'] : ['COMING', 'SOON'];
+  const lit = f.state.power;
+  const color = f.color;
+  const rand = seeded(Math.round(w * 31 + h * 7));
+  const words = w / h > 3.4 ? ['COMING SOON'] : ['COMING', 'SOON'];
   const longest = Math.max(...words.map((x) => x.length));
-  const size = Math.min((h * 0.62) / words.length, (w * 0.88) / (longest * 0.72));
-  const lineH = size * 1.15;
-  const top = h / 2 - (lineH * (words.length - 1)) / 2;
-  words.forEach((word, i) => glowText(ctx, word, w / 2, top + i * lineH, size, f.color, f.state.power, 'center'));
+  const size = Math.min((h * 0.76) / words.length, (w * 0.95) / (longest * 0.64));
+  const lineH = size * 0.92;
+  ctx.save();
+  ctx.translate(w / 2, h / 2);
+  ctx.rotate(-0.09);
+  ctx.font = `${size}px ${TAG_FONT}`;
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  const top = -(lineH * (words.length - 1)) / 2;
+
+  // lay out every letter with a little bounce, size change and tilt, like a hand-sprayed tag
+  type Glyph = { ch: string; x: number; y: number; s: number; r: number };
+  const glyphs: Glyph[] = [];
+  words.forEach((word, li) => {
+    const chars = [...word];
+    const widths = chars.map((ch) => (ch === ' ' ? size * 0.28 : ctx.measureText(ch).width * 0.97));
+    const total = widths.reduce((a, b) => a + b, 0);
+    let x = -total / 2 + (li % 2 ? size * 0.18 : -size * 0.08);
+    chars.forEach((ch, i) => {
+      if (ch !== ' ') {
+        glyphs.push({ ch, x: x + widths[i] / 2, y: top + li * lineH + (rand() - 0.5) * size * 0.16, s: 0.9 + rand() * 0.22, r: (rand() - 0.5) * 0.22 });
+      }
+      x += widths[i];
+    });
+  });
+  const each = (draw: (g: Glyph) => void) => glyphs.forEach((g) => {
+    ctx.save();
+    ctx.translate(g.x, g.y);
+    ctx.rotate(g.r);
+    ctx.scale(g.s, g.s);
+    draw(g);
+    ctx.restore();
+  });
+
+  ctx.globalAlpha = lit ? 1 : 0.1;
+  // 1. a dim 3D block shadow behind the tag
+  ctx.fillStyle = 'rgba(20, 80, 30, 0.9)';
+  each((g) => { ctx.textAlign = 'center'; ctx.fillText(g.ch, size * 0.06, size * 0.07); });
+  // 2. fat outline, glowing
+  if (lit) { ctx.shadowColor = color; ctx.shadowBlur = size * 0.35; }
+  ctx.strokeStyle = color;
+  ctx.lineWidth = size * 0.085;
+  each((g) => { ctx.textAlign = 'center'; ctx.strokeText(g.ch, 0, 0); });
+  ctx.shadowBlur = 0;
+  // 3. dark inside, then a pale neon fill fading down, like a fade on a wall
+  ctx.fillStyle = '#04140a';
+  each((g) => { ctx.textAlign = 'center'; ctx.fillText(g.ch, 0, 0); });
+  const fill = ctx.createLinearGradient(0, -size * 0.5, 0, size * 0.5);
+  fill.addColorStop(0, lighten(color, 0.75));
+  fill.addColorStop(0.55, color);
+  fill.addColorStop(1, lighten(color, 0.15));
+  ctx.fillStyle = fill;
+  ctx.globalAlpha = lit ? 0.92 : 0.08;
+  each((g) => { ctx.textAlign = 'center'; ctx.fillText(g.ch, 0, -size * 0.01); });
+  ctx.globalAlpha = lit ? 1 : 0.1;
+
+  // 4. paint drips from under some letters
+  if (lit) { ctx.shadowColor = color; ctx.shadowBlur = size * 0.15; }
+  ctx.fillStyle = color;
+  glyphs.forEach((g) => {
+    if (rand() > 0.42) return;
+    const dx = g.x + (rand() - 0.5) * size * 0.25;
+    const dy = g.y + size * 0.3;
+    const len = size * (0.12 + rand() * 0.32);
+    const wd = size * (0.035 + rand() * 0.03);
+    ctx.fillRect(dx - wd / 2, dy, wd, len);
+    ctx.beginPath();
+    ctx.arc(dx, dy + len, wd * 0.85, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.shadowBlur = 0;
+
+  // 5. overspray: loose dots around the tag and a couple of highlight sparkles
+  const spanX = w * 0.55;
+  const spanY = h * 0.48;
+  for (let i = 0; i < 70; i++) {
+    ctx.globalAlpha = (lit ? 0.25 : 0.03) + rand() * (lit ? 0.35 : 0.02);
+    const r = size * (0.006 + rand() * 0.018);
+    ctx.beginPath();
+    ctx.arc((rand() - 0.5) * 2 * spanX, (rand() - 0.5) * 2 * spanY, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (lit) {
+    ctx.globalAlpha = 0.9;
+    ctx.strokeStyle = lighten(color, 0.9);
+    ctx.lineWidth = size * 0.025;
+    for (let i = 0; i < 2; i++) {
+      const g = glyphs[Math.floor(rand() * glyphs.length)];
+      const sx = g.x - size * 0.12;
+      const sy = g.y - size * 0.22;
+      const k = size * 0.07;
+      ctx.beginPath();
+      ctx.moveTo(sx - k, sy); ctx.lineTo(sx + k, sy);
+      ctx.moveTo(sx, sy - k); ctx.lineTo(sx, sy + k);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
 };
 
 export const createDisplay = (def: DisplayDef): LiveDisplay => {
@@ -420,7 +533,7 @@ export const createDisplay = (def: DisplayDef): LiveDisplay => {
     def,
     canvas,
     paint: (frame, force = false) => {
-      const sig = soon ? `soon|${frame.state.power}|${frame.color}` : signature(def.id, frame);
+      const sig = soon ? `soon|${frame.state.power}|${frame.color}|${tagFontReady}` : signature(def.id, frame);
       if (!force && sig !== null && sig === last) return false;
       last = sig;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
