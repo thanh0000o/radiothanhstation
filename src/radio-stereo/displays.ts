@@ -449,18 +449,6 @@ const comingSoonPainter = (ctx: CanvasRenderingContext2D, f: Frame, text: string
     }
     ctx.shadowBlur = 0;
     ctx.globalAlpha = 1;
-    // flare: a thin horizontal streak of light through the middle, like on an old camera lens
-    const flare = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, W * 0.55);
-    flare.addColorStop(0, 'rgba(190, 255, 150, 0.35)');
-    flare.addColorStop(0.35, 'rgba(110, 255, 60, 0.12)');
-    flare.addColorStop(1, 'rgba(110, 255, 60, 0)');
-    ctx.save();
-    ctx.translate(0, H / 2);
-    ctx.scale(1, 0.09);
-    ctx.translate(0, -H / 2);
-    ctx.fillStyle = flare;
-    ctx.fillRect(0, 0, W, H);
-    ctx.restore();
     ctx.globalCompositeOperation = 'source-over';
   }
   ctx.drawImage(art, 0, 0);
