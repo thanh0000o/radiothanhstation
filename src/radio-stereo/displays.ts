@@ -2,7 +2,7 @@
 import { EQ_PRESETS, type DisplayDef } from './layout';
 import type { StereoState, Track } from './controller';
 import { FONT, roundRect, seg7Text, text } from './draw';
-import logoFontUrl from '@fontsource/lilita-one/files/lilita-one-latin-400-normal.woff2';
+import logoFontUrl from '@fontsource/antonio/files/antonio-latin-700-normal.woff2';
 
 export type Frame = {
   state: StereoState;
@@ -398,12 +398,12 @@ const signature = (id: string, f: Frame) => {
 /** Before launch the public site shows COMING SOON on every display (VITE_COMING_SOON=1). */
 export const COMING_SOON = import.meta.env.VITE_COMING_SOON === '1';
 
-// COMING SOON as a game-logo style sticker: chunky dancing letters with a double outline,
-// a spiky burst behind, speed lines and a little amber star, in the display's neon.
-const LOGO_FONT = "'Lilita One', 'Eurostile', sans-serif";
+// COMING SOON over "radio thanh", in a slimy Y2K style: tall condensed lime letters with thorny
+// bumps along the edges, a fat black outline and a glossy bevel, like an early-2000s web logo.
+const LOGO_FONT = "'Antonio', 'Eurostile', sans-serif";
 let logoFontReady = false;
 if (COMING_SOON && typeof document !== 'undefined') {
-  const face = new FontFace('Lilita One', `url(${logoFontUrl})`);
+  const face = new FontFace('Antonio', `url(${logoFontUrl})`, { weight: '700' });
   face.load().then((loaded) => { document.fonts.add(loaded); logoFontReady = true; }).catch(() => { logoFontReady = true; });
 }
 
@@ -412,136 +412,167 @@ const seeded = (seed: number) => () => {
   return (seed - 1) / 2147483646;
 };
 
-/** A spiky starburst path around (0, 0). */
-const burst = (ctx: CanvasRenderingContext2D, rx: number, ry: number, spikes: number, rand: () => number) => {
-  ctx.beginPath();
-  for (let i = 0; i < spikes * 2; i++) {
-    const a = (i / (spikes * 2)) * Math.PI * 2 - Math.PI / 2;
-    const k = i % 2 ? 0.62 + rand() * 0.08 : 1 + rand() * 0.18;
-    const px = Math.cos(a) * rx * k;
-    const py = Math.sin(a) * ry * k;
-    if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
-  }
-  ctx.closePath();
+const offscreen = (w: number, h: number) => {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  return [c, c.getContext('2d', { willReadFrequently: true })!] as const;
 };
 
-const star = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number) => {
-  ctx.beginPath();
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
-    const k = i % 2 ? 0.38 : 1;
-    ctx.lineTo(x + Math.cos(a) * r * k, y + Math.sin(a) * r * k);
+/** Box blur of a single channel, a few passes look like a gaussian. */
+const blur = (src: Float32Array, w: number, h: number, r: number, passes = 2): Float32Array => {
+  let a: Float32Array = src;
+  let b: Float32Array = new Float32Array(a.length);
+  for (let p = 0; p < passes; p++) {
+    for (let y = 0; y < h; y++) {
+      let acc = 0;
+      const row = y * w;
+      for (let x = -r; x <= r; x++) acc += a[row + Math.min(w - 1, Math.max(0, x))];
+      for (let x = 0; x < w; x++) {
+        b[row + x] = acc / (2 * r + 1);
+        acc += a[row + Math.min(w - 1, x + r + 1)] - a[row + Math.max(0, x - r)];
+      }
+    }
+    [a, b] = [b, a];
+    for (let x = 0; x < w; x++) {
+      let acc = 0;
+      for (let y = -r; y <= r; y++) acc += a[Math.min(h - 1, Math.max(0, y)) * w + x];
+      for (let y = 0; y < h; y++) {
+        b[y * w + x] = acc / (2 * r + 1);
+        acc += a[Math.min(h - 1, y + r + 1) * w + x] - a[Math.max(0, y - r) * w + x];
+      }
+    }
+    [a, b] = [b, a];
   }
-  ctx.closePath();
+  return a;
 };
 
-const comingSoonPainter: Painter = (ctx, f, w, h) => {
+const comingSoonPainter = (ctx: CanvasRenderingContext2D, f: Frame, text: string) => {
+  const canvas = ctx.canvas;
+  const W = canvas.width;
+  const H = canvas.height;
   const lit = f.state.power;
-  const neon = f.color;
-  const core = lighten(neon, 0.85);
-  const ink = '#021208';
-  const rand = seeded(Math.round(w * 31 + h * 7));
-  const wide = w / h > 2.6;
-  ctx.save();
-  ctx.globalAlpha = lit ? 1 : 0.1;
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'alphabetic';
+  const rand = seeded(W * 31 + H * 7);
+  // short displays get one line, small ones split the words over two lines
+  const lines = W / H < 3 ? text.split(' ') : [text];
 
-  // sizes: SOON big, COMING about half, fitted to the display
-  const soonSize = wide ? Math.min(h * 0.68, w * 0.2) : Math.min(h * 0.44, w * 0.34);
-  const comingSize = soonSize * (wide ? 0.46 : 0.42);
-  const soonX = wide ? w * 0.64 : w / 2;
-  const soonBase = wide ? h * 0.84 : h * 0.88;
-  const comingX = wide ? w * 0.29 : w / 2;
-  const comingBase = wide ? h * 0.44 : h * 0.4;
+  // 1. the letters as a white mask, tall and condensed, each line stretched to the same width
+  const [, m] = offscreen(W, H);
+  m.fillStyle = '#fff';
+  m.textAlign = 'center';
+  m.textBaseline = 'middle';
+  const padX = W * 0.07;
+  const padY = H * 0.1;
+  const lineH = (H - padY * 2) / lines.length;
+  lines.forEach((line, i) => {
+    const size = lineH * 0.88;
+    m.font = `700 ${size}px ${LOGO_FONT}`;
+    (m as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${Math.round(size * 0.07)}px`;
+    const natural = m.measureText(line).width;
+    const target = W - padX * 2;
+    m.save();
+    m.translate(W / 2, padY + lineH * (i + 0.5) + lineH * 0.04);
+    m.scale(Math.min(1.12, target / natural), 1);
+    m.fillText(line, 0, 0);
+    m.restore();
+  });
 
-  // 1. spiky burst behind SOON, dim fill and a bright edge
-  ctx.save();
-  ctx.translate(soonX, soonBase - soonSize * 0.34);
-  ctx.rotate(-0.08);
-  burst(ctx, soonSize * (wide ? 1.35 : 1.1), soonSize * 0.62, 11, rand);
-  ctx.fillStyle = 'rgba(57, 255, 20, 0.06)';
-  ctx.fill();
-  ctx.strokeStyle = neon;
-  ctx.globalAlpha = lit ? 0.3 : 0.04;
-  ctx.lineWidth = soonSize * 0.03;
-  ctx.stroke();
-  ctx.restore();
-  ctx.globalAlpha = lit ? 1 : 0.1;
-
-  // 2. speed lines on the left, like the logo is flying in
-  ctx.strokeStyle = neon;
-  for (let i = 0; i < 4; i++) {
-    const y = (wide ? h * 0.55 : h * 0.62) + i * soonSize * 0.12;
-    const x0 = wide ? w * 0.05 : w * 0.04;
-    const len = soonSize * (0.35 + rand() * 0.4);
-    ctx.globalAlpha = lit ? 0.18 + i * 0.08 : 0.04;
-    ctx.lineWidth = soonSize * (0.03 + i * 0.008);
-    ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + len, y - len * 0.12); ctx.stroke();
+  // 2. thorny bumps: little spikes and blobs growing out of the edges
+  const base = m.getImageData(0, 0, W, H).data;
+  const alpha = new Float32Array(W * H);
+  for (let i = 0; i < alpha.length; i++) alpha[i] = base[i * 4 + 3] / 255;
+  const soft = blur(alpha, W, H, Math.max(1, Math.round(H * 0.012)));
+  const unit = lineH * 0.04;
+  const step = Math.max(2, Math.round(unit * 0.5));
+  for (let y = step; y < H - step; y += step) {
+    for (let x = step; x < W - step; x += step) {
+      const i = y * W + x;
+      if (alpha[i] < 0.5) continue;
+      const edge = alpha[i - step] < 0.5 || alpha[i + step] < 0.5 || alpha[i - step * W] < 0.5 || alpha[i + step * W] < 0.5;
+      if (!edge || rand() > 0.5) continue;
+      let nx = soft[i - 1] - soft[i + 1];
+      let ny = soft[i - W] - soft[i + W];
+      const len = Math.hypot(nx, ny) || 1;
+      nx /= len; ny /= len;
+      // only grow outward into open space, never into the holes of a, d, o and so on
+      const open = (k: number) => {
+        const px = Math.round(x + nx * unit * k);
+        const py = Math.round(y + ny * unit * k);
+        return px < 0 || py < 0 || px >= W || py >= H || alpha[py * W + px] < 0.5;
+      };
+      if (!open(2.5) || !open(5) || !open(8)) continue;
+      if (rand() < 0.72) {
+        // a thorn pointing outward, a bit sideways
+        const l = unit * (0.9 + rand() * 1.8);
+        const wd = unit * (0.45 + rand() * 0.45);
+        const tx = nx * 0.85 + (rand() - 0.5) * 0.6;
+        const ty = ny * 0.85 + (rand() - 0.5) * 0.6;
+        m.beginPath();
+        m.moveTo(x - ny * wd, y + nx * wd);
+        m.lineTo(x + tx * l, y + ty * l);
+        m.lineTo(x + ny * wd, y - nx * wd);
+        m.closePath();
+        m.fill();
+      } else {
+        m.beginPath();
+        m.arc(x + nx * unit * 0.5, y + ny * unit * 0.5, unit * (0.4 + rand() * 0.45), 0, Math.PI * 2);
+        m.fill();
+      }
+    }
   }
-  ctx.globalAlpha = lit ? 1 : 0.1;
+  const grown = m.getImageData(0, 0, W, H).data;
+  const shape = new Float32Array(W * H);
+  for (let i = 0; i < shape.length; i++) shape[i] = grown[i * 4 + 3] / 255;
 
-  // sticker lettering: glow ring, fat dark outline, thin neon outline, fill fading down
-  const sticker = (letters: string[], size: number, cx: number, base: number, skew: number, bounce: number) => {
-    ctx.save();
-    ctx.font = `${size}px ${LOGO_FONT}`;
-    const widths = letters.map((ch) => ctx.measureText(ch).width * 0.9);
-    const total = widths.reduce((a, b) => a + b, 0);
-    const glyphs: { ch: string; x: number; y: number; r: number }[] = [];
-    let x = cx - total / 2;
-    letters.forEach((ch, i) => {
-      glyphs.push({ ch, x: x + widths[i] / 2, y: base + (i % 2 ? -1 : 1) * size * bounce * (0.6 + rand() * 0.6), r: (i % 2 ? 1 : -1) * (0.05 + rand() * 0.07) });
-      x += widths[i];
-    });
-    const each = (fn: (g: typeof glyphs[number]) => void) => glyphs.forEach((g) => {
-      ctx.save();
-      ctx.translate(g.x, g.y);
-      ctx.transform(1, 0, skew, 1, 0, 0);
-      ctx.rotate(g.r);
-      fn(g);
-      ctx.restore();
-    });
-    // outer sticker edge: a dim neon ring
-    ctx.globalAlpha = lit ? 0.45 : 0.04;
-    ctx.strokeStyle = neon;
-    ctx.lineWidth = size * 0.3;
-    each((g) => ctx.strokeText(g.ch, 0, 0));
-    ctx.globalAlpha = lit ? 1 : 0.1;
-    // fat dark outline that keeps the letters apart
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = size * 0.19;
-    each((g) => ctx.strokeText(g.ch, 0, 0));
-    // dark 3D drop under the letters
-    ctx.fillStyle = 'rgba(25, 110, 30, 1)';
-    each((g) => ctx.fillText(g.ch, size * 0.05, size * 0.06));
-    // the letter itself, mid green getting brighter towards the top
-    const fill = ctx.createLinearGradient(0, -size * 0.75, 0, 0);
-    fill.addColorStop(0, lighten(neon, 0.4));
-    fill.addColorStop(1, 'rgba(40, 190, 25, 1)');
-    ctx.fillStyle = fill;
-    each((g) => ctx.fillText(g.ch, 0, 0));
-    // thin bright edge on the letter
-    ctx.strokeStyle = core;
-    ctx.globalAlpha = lit ? 0.5 : 0.04;
-    ctx.lineWidth = size * 0.025;
-    each((g) => ctx.strokeText(g.ch, 0, 0));
-    ctx.globalAlpha = lit ? 1 : 0.1;
-    ctx.restore();
-    return glyphs;
+  // 3. outline: the shape grown by a few pixels (fat black edge) and a little more (dim neon rim)
+  const ring = (r: number) => {
+    const g = blur(shape, W, H, Math.max(1, Math.round(r)), 1);
+    for (let i = 0; i < g.length; i++) g[i] = g[i] > 0.12 ? Math.min(1, g[i] * 3) : 0;
+    return g;
   };
+  const outline = ring(unit * 0.45);
+  const rim = ring(unit * 0.8);
 
-  sticker([...'COMING'], comingSize, comingX, comingBase, -0.22, 0.04);
-  const soon = sticker([...'SOON'], soonSize, soonX, soonBase, -0.12, 0.06);
-
-  // 3. amber star accent at the top right of SOON, and a tiny one by COMING
-  const last = soon[soon.length - 1];
-  ctx.fillStyle = AMBER;
-  star(ctx, last.x + soonSize * 0.42, last.y - soonSize * 0.72, soonSize * 0.17);
-  ctx.fill();
-  star(ctx, comingX - comingSize * 1.9, comingBase - comingSize * 0.85, comingSize * 0.26);
-  ctx.fill();
+  // 4. glossy bevel: a height map from the blurred shape, lit from the upper left
+  const height = blur(shape, W, H, Math.max(1, Math.round(unit * 0.45)), 2);
+  const [out, o] = offscreen(W, H);
+  const img = o.createImageData(W, H);
+  const d = img.data;
+  const lime = [186, 255, 70];
+  const dim = lit ? 1 : 0.1;
+  for (let y = 1; y < H - 1; y++) {
+    for (let x = 1; x < W - 1; x++) {
+      const i = y * W + x;
+      const k = i * 4;
+      const s = shape[i];
+      if (s > 0.02) {
+        const gx = height[i + 1] - height[i - 1];
+        const gy = height[i + W] - height[i - W];
+        const light = Math.max(-1, Math.min(1, (-gx - gy) * 9));
+        const spec = Math.pow(Math.max(0, light), 5) * 1.3;
+        const shade = 0.78 + light * 0.34 - (1 - height[i]) * 0.4;
+        const r = Math.min(255, lime[0] * shade + 255 * spec);
+        const g = Math.min(255, lime[1] * shade + 255 * spec);
+        const b = Math.min(255, lime[2] * shade + 255 * spec);
+        // fill over a black outline
+        d[k] = r * s;
+        d[k + 1] = g * s;
+        d[k + 2] = b * s;
+        d[k + 3] = 255 * Math.max(s, outline[i]) * dim;
+      } else if (outline[i] > 0) {
+        d[k] = 6; d[k + 1] = 10; d[k + 2] = 6;
+        d[k + 3] = 255 * outline[i] * dim;
+      } else if (rim[i] > 0) {
+        // dim neon halo so the black outline stands out on the dark display
+        d[k] = 60; d[k + 1] = 190; d[k + 2] = 40;
+        d[k + 3] = 190 * rim[i] * dim;
+      }
+    }
+  }
+  o.putImageData(img, 0, 0);
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(out, 0, 0);
   ctx.restore();
 };
 
@@ -552,7 +583,9 @@ export const createDisplay = (def: DisplayDef): LiveDisplay => {
   const ctx = canvas.getContext('2d')!;
   const crt = def.id !== 'tapeA' && def.id !== 'tapeB';
   const soon = COMING_SOON && crt;
-  const painter = soon ? comingSoonPainter : PAINTERS[def.id];
+  // the displays take turns from top to bottom: radio thanh, COMING SOON, radio thanh, ...
+  const soonText = def.id === 'amp' || def.id === 'tapeMid' ? 'COMING SOON' : 'radio thanh';
+  const painter: Painter = soon ? (c, f) => comingSoonPainter(c, f, soonText) : PAINTERS[def.id];
   const peaks: number[] = [];
   let last: string | null | undefined;
   return {
