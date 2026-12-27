@@ -7,29 +7,10 @@
 //  - or an Upstash Redis database (KV_REST_API_URL + KV_REST_API_TOKEN)
 // Without a database this answers { listeners: null } and the page shows "--".
 import { neon } from '@neondatabase/serverless';
+import { json, redis, token, url } from './_redis.js';
 
 const KEY = 'radiothanh:listeners';
 const WINDOW_MS = 60_000;
-
-const env = (a: string, b: string) => process.env[a] || process.env[b] || '';
-const url = env('KV_REST_API_URL', 'UPSTASH_REDIS_REST_URL');
-const token = env('KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_TOKEN');
-
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
-  });
-
-const redis = async (commands: (string | number)[][]) => {
-  const res = await fetch(`${url}/pipeline`, {
-    method: 'POST',
-    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-    body: JSON.stringify(commands),
-  });
-  if (!res.ok) throw new Error(`redis ${res.status}`);
-  return (await res.json()) as { result: unknown }[];
-};
 
 const pg = process.env.DATABASE_URL || process.env.POSTGRES_URL || '';
 const sql = !url && pg ? neon(pg) : null;

@@ -180,6 +180,15 @@ export class LensPass {
     this.material.uniforms.scanPeriod.value = Math.max(2, Math.round(3 * pixelRatio));
   }
 
+  /** Prepares all materials in the background, so the first frame doesn't freeze the page. */
+  async compile(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) {
+    // materials are compiled for the buffer they get drawn into
+    renderer.setRenderTarget(this.target);
+    const ready = renderer.compileAsync(scene, camera);
+    renderer.setRenderTarget(null);
+    await Promise.all([ready, renderer.compileAsync(this.scene, this.camera)]);
+  }
+
   render(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) {
     renderer.setRenderTarget(this.target);
     renderer.setClearColor(0x000000, 0);

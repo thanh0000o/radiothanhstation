@@ -19,7 +19,7 @@ let station: StationState = offline();
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 // Public site before launch (VITE_COMING_SOON=1): COMING SOON on the stereo and in the ticker,
-// a note pointing to the portfolio, and the radio can't be tuned in yet.
+// a note pointing to the portfolio, the chat, and the radio can't be tuned in yet.
 // Without the flag (the test link) the full radio runs.
 if (!COMING_SOON) document.getElementById('w-soon')?.remove();
 else document.body.classList.add('coming-soon');
@@ -284,33 +284,99 @@ const showRecent = (lines: Line[]) => {
 };
 if (isLive) recentEmpty.textContent = 'waiting for the station...';
 
-/* ---------- CHAT.EXE: welcome lines and a bot that announces each song ---------- */
+/* ---------- CHAT.EXE: messages from visitors (/api/chat), and a bot that announces each song ---------- */
 const chat = $('chat-log');
-const chatLine = (who: string, text: string, at = new Date(), bot = false) => {
+const chatLine = (who: string, text: string, at: number, color = '') => {
   const p = document.createElement('p');
-  if (bot) p.className = 'bot';
-  const time = document.createElement('time');
-  time.textContent = `[${hhmm(at)}]`;
+  p.dataset.at = String(at);
   const name = document.createElement('b');
   name.textContent = `${who}:`;
-  p.append(time, ' ', name, ' ', document.createTextNode(text));
-  chat.append(p);
+  name.style.color = color;
+  if (at) {
+    const day = new Date(at);
+    const time = document.createElement('time');
+    time.textContent = `[${day.toDateString() === new Date().toDateString() ? hhmm(day) : `${pad2(day.getDate())}/${pad2(day.getMonth() + 1)}`}]`;
+    p.append(time, ' ');
+  }
+  p.append(name, ' ', text);
+  // stay at the newest line, unless someone scrolled up to read
+  const following = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 24;
+  // messages arrive after the first bot lines, so every line goes in by its time
+  chat.insertBefore(p, Array.from(chat.children).find((line) => Number((line as HTMLElement).dataset.at) > at) ?? null);
+  if (following) chat.scrollTop = chat.scrollHeight;
+  return p;
+};
+const botLine = (text: string) => {
+  chatLine('radio-bot', text, Date.now()).className = 'bot';
   const bots = chat.querySelectorAll('.bot');
   if (bots.length > 6) bots[0].remove();
-  chat.scrollTop = chat.scrollHeight;
 };
-const t0 = Date.now();
-[
-  [3, 'welcome to radio thanh :)'],
-  [2, 'press TUNE IN and you hear the same song as everyone else, at the same second'],
-  [1, 'the chat is almost ready, until then the bot keeps you posted'],
-].forEach(([ago, text]) => chatLine('thanh', text as string, new Date(t0 - (ago as number) * 60000)));
+(COMING_SOON
+  ? ['welcome to radio thanh :)', "we're not on air yet, but you can already leave a message"]
+  : ['welcome to radio thanh :)', 'press TUNE IN and you hear the same song as everyone else, at the same second', 'leave a message if you like']
+).forEach((text) => chatLine('thanh', text, 0));
+
+type Message = { id: string; name: string; text: string; at: number };
+const chatForm = $<HTMLFormElement>('chat-form');
+const chatName = $<HTMLInputElement>('chat-name');
+const chatText = $<HTMLInputElement>('chat-text');
+const chatSend = $<HTMLButtonElement>('chat-send');
+const chatStatus = $('chat-status');
+const shown = new Set<string>();
+// everyone gets their own colour, always the same one for the same name
+const nameColor = (name: string) => `hsl(${[...name.toLowerCase()].reduce((h, c) => (h * 31 + c.codePointAt(0)!) % 360, 7)} 85% 25%)`;
+const showMessages = (messages: Message[]) => messages.forEach((m) => {
+  if (shown.has(m.id)) return;
+  shown.add(m.id);
+  chatLine(m.name, m.text, m.at, nameColor(m.name));
+});
+const loadChat = async () => {
+  if (document.hidden) return;
+  try {
+    const { messages } = await (await fetch('/api/chat')).json() as { messages: Message[] | null };
+    if (!messages) throw new Error('offline');
+    showMessages(messages);
+    if (/^(connecting|chat)/.test(chatStatus.textContent!)) chatStatus.textContent = 'online';
+  } catch { chatStatus.textContent = 'chat is offline'; }
+};
+void loadChat();
+setInterval(loadChat, 10000);
+
+const NAME_KEY = 'radio-thanh-name';
+try { chatName.value = localStorage.getItem(NAME_KEY) ?? ''; } catch { /* storage blocked */ }
+chatForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  chatSend.disabled = true;
+  chatStatus.textContent = 'sending...';
+  try {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name: chatName.value, text: chatText.value }),
+    });
+    const data = await res.json() as { messages?: Message[] | null; error?: string };
+    if (data.messages) {
+      showMessages(data.messages);
+      chat.scrollTop = chat.scrollHeight;
+      chatText.value = '';
+      chatStatus.textContent = 'sent!';
+      try { localStorage.setItem(NAME_KEY, chatName.value); } catch { /* storage blocked */ }
+    } else chatStatus.textContent = data.error ?? 'chat is offline';
+  } catch { chatStatus.textContent = 'not sent, try again'; }
+  chatSend.disabled = false;
+});
+$('chat-smileys').addEventListener('click', (e) => {
+  const smiley = (e.target as HTMLElement).closest('button')?.textContent;
+  if (!smiley || chatText.value.length + smiley.length + 1 > chatText.maxLength) return;
+  chatText.value = `${chatText.value.trimEnd()} ${smiley}`.trimStart();
+  chatText.focus();
+});
 
 let lastAnnounced = '';
 const announce = (name: string) => {
   if (COMING_SOON || !name || name === lastAnnounced) return;
   lastAnnounced = name;
-  chatLine('radio-bot', `now playing "${name}"`, new Date(), true);
+  botLine(`now playing "${name}"`);
 };
 
 /* shared clock: the history is the same for everyone, worked out from the clock */
@@ -370,7 +436,7 @@ watchStation((next) => {
     controller.setNowPlaying(update);
     announce(songName(next.song));
   }
-  if (next.onAir && !lastOnAir) chatLine('radio-bot', `${next.dj || 'a dj'} is live on air now!`, new Date(), true);
+  if (next.onAir && !lastOnAir) botLine(`${next.dj || 'a dj'} is live on air now!`);
   lastOnAir = next.onAir;
   showRecent(next.history.map((h) => ({ at: h.playedAt, name: songName(h), art: h.art })));
   render();
@@ -527,8 +593,9 @@ $('tray-weather').addEventListener('click', () => toggle($('w-weather')));
 // Starting layout (Gerrit's): chat top left; down the bottom left one column with
 // listeners, controls and recently played, same left edge and the same gap between them.
 // About, playlist and weather start closed in the taskbar.
+// Coming soon: the announcement top left with the chat right below it.
 const startClosed = COMING_SOON
-  ? ['w-info', 'w-playlist', 'w-weather', 'w-listeners', 'w-controls', 'w-recent', 'w-chat']
+  ? ['w-info', 'w-playlist', 'w-weather', 'w-listeners', 'w-controls', 'w-recent']
   : ['w-info', 'w-playlist', 'w-weather'];
 const chatLog = $('chat-log');
 const GAP = 10;
@@ -549,18 +616,19 @@ const place = () => {
     y -= GAP;
   }
   if (chatWin) {
+    const top = soonWin && !soonWin.hidden ? p + boxOf(soonWin).h + GAP : p;
     // on short screens the chat gets shorter so it ends above the column; the newest lines stay in view
     chatLog.style.height = '';
-    const room = y - p;
+    const room = y - top;
     const extra = boxOf(chatWin).h - room;
     if (extra > 0) chatLog.style.height = `${Math.max(60, chatLog.offsetHeight - extra / zoomOf(chatWin))}px`;
     chatLog.scrollTop = chatLog.scrollHeight;
-    clampWin(chatWin, p, p);
+    clampWin(chatWin, p, top);
   }
 };
 if (wide()) startClosed.forEach((id) => { const w = byId(id); if (w) w.hidden = true; });
 // on a phone the coming soon version shows only the note, the chat and the stereo
-else if (COMING_SOON) ['w-listeners', 'w-controls', 'w-recent', 'w-playlist', 'w-weather', 'w-chat'].forEach((id) => { const w = byId(id); if (w) w.hidden = true; });
+else if (COMING_SOON) ['w-listeners', 'w-controls', 'w-recent', 'w-playlist', 'w-weather'].forEach((id) => { const w = byId(id); if (w) w.hidden = true; });
 // taskbar: portfolio first, then the closed windows, then the open ones
 (COMING_SOON
   ? ['w-info', 'w-playlist', 'w-weather', 'w-listeners', 'w-controls', 'w-recent', 'w-chat', 'w-soon']

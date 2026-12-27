@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "playlist": "node scripts/playlist.mjs"
+    "playlist": "node scripts/playlist.mjs",
+    "test": "node scripts/chat.test.mjs"
   },
   "dependencies": {
     "@fontsource/antonio": "^5.3.0",

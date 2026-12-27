@@ -39,7 +39,8 @@
         <div class="note-pad">
           <p class="soon-big">COMING SOON</p>
           <p>radio thanh isn't on air yet. I'm still digging through records and wiring up the stereo my dad gave me.</p>
-          <p>Until it's ready, you can find my work here:</p>
+          <p>I'm brainstorming about it with a friend right now. It won't be a solo project anymore: radio thanh becomes a collaboration with Linky. So a new name is coming, and more will change.</p>
+          <p>Leave a message in the chat if you like. Until we're ready, you can find my work here:</p>
           <p><a href="https://thanhlambeetstwee.com" target="_blank" rel="noopener">thanhlambeetstwee.com</a></p>
         </div>
         <footer class="win-status"><span>Ln 1, Col 1</span><span>thanh</span></footer>
@@ -58,7 +59,7 @@
         <nav class="win-menu" aria-hidden="true"><span>File</span><span>Edit</span><span>Search</span><span>Help</span></nav>
         <div class="note-pad">
           <p><b>Sony LBT-D305</b></p>
-          <p>The stereo my dad gave me, rebuilt in 3D. Drag to look around, every button works.</p>
+          <p>The stereo my dad gave me, rebuilt in 3D. Drag to look around, scroll to zoom in, every button works.</p>
           <p>From top to bottom:</p>
           <p class="note-list">- turntable<br />- tuner<br />- amplifier<br />- graphic equalizer<br />- double cassette deck<br />- CD player<br />+ two speakers</p>
           <p>Open the lid, the cassette doors and the CD tray, change the EQ preset or turn the volume knob. CONTROLS.EXE does the basics if you'd rather click a window.</p>
@@ -95,13 +96,20 @@
           </span>
         </header>
         <nav class="win-menu" aria-hidden="true"><span>File</span><span>Edit</span><span>View</span><span>Help</span></nav>
-        <div class="chat-log" id="chat-log"></div>
-        <form class="chat-form" onsubmit="return false">
+        <div class="chat-log" id="chat-log" role="log" aria-label="Messages" tabindex="0"></div>
+        <form class="chat-form" id="chat-form">
           <label for="chat-name">name:</label>
-          <input id="chat-name" type="text" placeholder="opens at launch..." disabled />
-          <button type="submit" class="w95" disabled>OK</button>
+          <input id="chat-name" type="text" maxlength="20" autocomplete="nickname" required />
+          <span class="chat-smileys" id="chat-smileys" role="group" aria-label="Smileys">
+            <button type="button" class="w95">:)</button>
+            <button type="button" class="w95">xD</button>
+            <button type="button" class="w95">&lt;3</button>
+            <button type="button" class="w95">\m/</button>
+          </span>
+          <input id="chat-text" type="text" maxlength="200" autocomplete="off" placeholder="leave a message..." aria-label="Message" required />
+          <button type="submit" class="w95" id="chat-send">SEND</button>
         </form>
-        <footer class="win-status"><span>0 online</span><span>see you on air</span></footer>
+        <footer class="win-status"><span id="chat-status" role="status">connecting...</span><span>everyone sees this</span></footer>
       </section>
 
       <!-- listeners -->

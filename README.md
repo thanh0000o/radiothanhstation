@@ -6,7 +6,7 @@ Every button works. The record spins and the tonearm follows the track, the equa
 
 ## Coming soon on the public site
 
-With `VITE_COMING_SOON=1` (set in Vercel for Production only) the page shows COMING SOON on every display on the stereo and in the ticker, opens only the chat and a COMING_SOON.TXT note that points to the portfolio, and the radio can't be tuned in. Preview deployments, like the test branch, don't have the variable and show the full radio. At launch, delete the variable in Vercel and redeploy.
+With `VITE_COMING_SOON=1` (set in Vercel for Production only) the page shows COMING SOON on every display on the stereo and in the ticker, opens only the chat and an ANNOUNCEMENT.TXT note that points to the portfolio, and the radio can't be tuned in. Preview deployments, like the test branch, don't have the variable and show the full radio. At launch, delete the variable in Vercel and redeploy.
 
 ## How the radio works now
 
@@ -25,6 +25,11 @@ Use files you have the rights to. Spotify can't be used as a source: its terms d
 ### Listener counter
 
 `api/listeners.ts` is a small Vercel function. Tuned-in visitors send a heartbeat every 25 seconds and the count is everyone heard from in the last minute. It needs a database connected to the project in Vercel (Storage): a Neon Postgres database (it makes its own table, `radiothanh_listeners`) or an Upstash Redis database. Until then the page shows `--`.
+
+### Chat
+
+`api/chat.ts` keeps the last 500 messages in the Upstash Redis database and shows the newest 50. Names are at most 20 characters, messages 200, and everyone can post once every 5 seconds. The test links use their own chat (`radiothanh:chat:test`), so test messages never show up on the live site.
+To remove a message, open the database in Vercel (Storage), find the list `radiothanh:chat` and delete the line. `npm test` checks the chat.
 
 ### The stereo behind a pin
 
@@ -49,7 +54,7 @@ The page then reads `/api/nowplaying/<station>` every 15 seconds and plays the s
 
 The stereo's equalizer and meters read the sound with Web Audio, so the stream must be served with an `Access-Control-Allow-Origin` header. AzuraCast's `/listen/` addresses normally do this; check it if the stereo stays silent.
 
-The chat still needs its own small backend; AzuraCast doesn't include one.
+The chat has its own small backend (see below); AzuraCast doesn't include one.
 
 ## Run it
 

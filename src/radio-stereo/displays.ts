@@ -429,12 +429,8 @@ const signature = (id: string, f: Frame) => {
 export const COMING_SOON = import.meta.env.VITE_COMING_SOON === '1';
 
 // COMING SOON and radio thanh taking turns on the displays, in the slimy lettering (slime.ts).
-const comingSoonPainter = (ctx: CanvasRenderingContext2D, f: Frame, text: string) => {
-  const W = ctx.canvas.width;
+const comingSoonPainter = (ctx: CanvasRenderingContext2D, f: Frame, art: HTMLCanvasElement) => {
   const H = ctx.canvas.height;
-  // short displays get one line, small ones split the words over two lines
-  const lines = W / H < 3 ? text.split(' ') : [text];
-  const art = slimeText(lines, W, H, { lit: f.state.power });
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (f.state.power) {
@@ -450,7 +446,7 @@ const comingSoonPainter = (ctx: CanvasRenderingContext2D, f: Frame, text: string
     ctx.shadowBlur = 0;
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
-  }
+  } else ctx.globalAlpha = 0.1;
   ctx.drawImage(art, 0, 0);
   ctx.restore();
 };
@@ -464,7 +460,14 @@ export const createDisplay = (def: DisplayDef): LiveDisplay => {
   const soon = COMING_SOON && crt;
   // the displays take turns from top to bottom: radio thanh, COMING SOON, radio thanh, ...
   const soonText = def.id === 'amp' || def.id === 'tapeMid' ? 'COMING SOON' : 'radio thanh';
-  const painter: Painter = soon ? (c, f) => comingSoonPainter(c, f, soonText) : PAINTERS[def.id];
+  // working out the lettering takes long enough to make a click stutter, so it happens once, when the font is in
+  let art: HTMLCanvasElement | undefined;
+  const painter: Painter = soon ? (c, f) => {
+    if (!slimeReady()) return;
+    // short displays get one line, small ones split the words over two lines
+    art ??= slimeText(canvas.width / canvas.height < 3 ? soonText.split(' ') : [soonText], canvas.width, canvas.height);
+    comingSoonPainter(c, f, art);
+  } : PAINTERS[def.id];
   const peaks: number[] = [];
   let last: string | null | undefined;
   return {

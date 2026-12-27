@@ -43,6 +43,9 @@ type Clickable = THREE.Object3D & {
 const deg = Math.PI / 180;
 /** How much brighter than white the neon displays shine, so they glow through the lens. */
 const NEON = 3.2;
+/** How close the mouse wheel gets (part of the normal distance), and the depth of the front panels it is measured from. */
+const CLOSEST = 0.2;
+const FRONT = 140;
 
 const canvasTexture = (canvas: HTMLCanvasElement, renderer: THREE.WebGLRenderer) => {
   const tex = new THREE.CanvasTexture(canvas);
@@ -534,7 +537,13 @@ export const createStereoScene = async (
   /* ---------- camera and framing ---------- */
   const camera = new THREE.PerspectiveCamera(60, 1, 10, 40000);
   const stackHeight = stackTop + 46;
-  const view = { yaw: -0.22, pitch: 0.2, targetYaw: -0.22, targetPitch: 0.2, sway: 0 };
+  const view = {
+    yaw: -0.22, pitch: 0.2, targetYaw: -0.22, targetPitch: 0.2, sway: 0,
+    // near 1 = the whole stereo in view, smaller = zoomed in; x and y = how far the view moved from the middle
+    near: 1, targetNear: 1, x: 0, y: 0, targetX: 0, targetY: 0,
+    // distance and height of the camera's aim when the whole stereo is in view
+    full: 0, middle: 0,
+  };
   let cssW = 1;
   let cssH = 1;
 
@@ -544,8 +553,10 @@ export const createStereoScene = async (
     const h = stackHeight + lidOpen * 200;
     const halfH = h * 0.5 + 60;
     const fitW = aspect >= 1.05 ? halfWidth : 215;
-    const dist = Math.max(halfH / (tanV * 0.97), fitW / (tanV * aspect * 1.02)) + 300;
-    const target = new THREE.Vector3(0, h * 0.5 - (aspect < 0.8 ? 150 : 0), 40);
+    view.full = Math.max(halfH / (tanV * 0.97), fitW / (tanV * aspect * 1.02)) + 300;
+    view.middle = h * 0.5 - (aspect < 0.8 ? 150 : 0);
+    const dist = FRONT + (view.full - FRONT) * view.near;
+    const target = new THREE.Vector3(view.x, view.middle + view.y, 40);
     const yaw = view.yaw + view.sway;
     camera.position.set(
       target.x + Math.sin(yaw) * Math.cos(view.pitch) * dist,
@@ -576,12 +587,15 @@ export const createStereoScene = async (
   /* ---------- interaction ---------- */
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
-  const pick = (clientX: number, clientY: number) => {
+  const aim = (clientX: number, clientY: number) => {
     const rect = canvas.getBoundingClientRect();
     const x = ((clientX - rect.left) / rect.width) * 2 - 1;
     const y = -((clientY - rect.top) / rect.height) * 2 + 1;
     lensToSource(x, y, rect.width / rect.height, ndc);
     raycaster.setFromCamera(ndc, camera);
+  };
+  const pick = (clientX: number, clientY: number) => {
+    aim(clientX, clientY);
     const hits = raycaster.intersectObjects(clickables, false);
     return (hits[0]?.object as Clickable | undefined) ?? null;
   };
@@ -644,7 +658,35 @@ export const createStereoScene = async (
   const onLeave = () => {
     if (hovered) { hovered = null; options.onHover?.(null); }
   };
+  // The wheel zooms towards the spot under the mouse, and back out to the whole stereo.
+  const front = new THREE.Plane(new THREE.Vector3(0, 0, 1), -(40 + FRONT));
+  const back = new THREE.Vector3();
+  const onWheel = (e: WheelEvent) => {
+    // on small screens the page itself scrolls, so there only a pinch (ctrl + wheel) zooms
+    const page = document.documentElement;
+    if (!e.ctrlKey && page.scrollHeight > page.clientHeight && getComputedStyle(document.body).overflowY !== 'hidden') return;
+    e.preventDefault();
+    lastInteract = performance.now();
+    const pixels = e.deltaY * (e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 33 : 1) * (e.ctrlKey ? 5 : 1);
+    const near = THREE.MathUtils.clamp(view.targetNear * Math.exp(THREE.MathUtils.clamp(pixels, -200, 200) * 0.002), CLOSEST, 1);
+    view.targetNear = near;
+    aim(e.clientX, e.clientY);
+    const spot = raycaster.intersectObject(root, true)[0]?.point ?? raycaster.ray.intersectPlane(front, new THREE.Vector3());
+    if (!spot) return;
+    // move the camera along the line from that spot, so the spot stays under the mouse
+    const from = camera.position;
+    const dist = FRONT + (view.full - FRONT) * near;
+    camera.getWorldDirection(back).negate();
+    const left = Math.max(0.1, (spot.z - 40 - dist * back.z) / (spot.z - from.z));
+    const x = spot.x - left * (spot.x - from.x) - dist * back.x;
+    const y = spot.y - left * (spot.y - from.y) - dist * back.y - view.middle;
+    // the further out, the closer the view stays to the middle
+    const room = 1 - near;
+    view.targetX = THREE.MathUtils.clamp(x, -halfWidth * room, halfWidth * room);
+    view.targetY = THREE.MathUtils.clamp(y, -stackHeight * 0.6 * room, stackHeight * 0.6 * room);
+  };
   canvas.style.cursor = 'grab';
+  canvas.addEventListener('wheel', onWheel, { passive: false });
   canvas.addEventListener('pointerdown', onDown);
   canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerup', onUp);
@@ -656,6 +698,7 @@ export const createStereoScene = async (
   let color = options.color;
   let running = true;
   let visible = true;
+  let ready = false;
   let raf = 0;
   let last = performance.now();
   let lastPaint = 0;
@@ -686,10 +729,13 @@ export const createStereoScene = async (
     const t = (now - start) / 1000;
     const s = controller.state;
 
-    if (!options.reducedMotion && now - lastInteract > 6000 && !drag) view.sway = approach(view.sway, Math.sin(t * 0.16) * 0.08, 0.6, dt);
+    if (!options.reducedMotion && now - lastInteract > 6000 && !drag) view.sway = approach(view.sway, Math.sin(t * 0.16) * 0.08 * view.near, 0.6, dt);
     else view.sway = approach(view.sway, 0, 3, dt);
     view.yaw = approach(view.yaw, view.targetYaw, 7, dt);
     view.pitch = approach(view.pitch, view.targetPitch, 7, dt);
+    view.near = approach(view.near, view.targetNear, 9, dt);
+    view.x = approach(view.x, view.targetX, 9, dt);
+    view.y = approach(view.y, view.targetY, 9, dt);
     anim.cover = approach(anim.cover, s.coverOpen ? 1 : 0, 4, dt);
     frame(anim.cover);
 
@@ -767,7 +813,7 @@ export const createStereoScene = async (
   };
 
   const wake = () => {
-    if (!raf && running && visible) {
+    if (!raf && ready && running && visible) {
       last = performance.now();
       raf = requestAnimationFrame(tick);
     }
@@ -782,6 +828,8 @@ export const createStereoScene = async (
     wake();
   };
   document.addEventListener('visibilitychange', onVisibility);
+  await lens.compile(renderer, scene, camera);
+  ready = true;
   wake();
 
   return {
@@ -798,6 +846,7 @@ export const createStereoScene = async (
       canvas.removeEventListener('pointercancel', onCancel);
       canvas.removeEventListener('pointerleave', onLeave);
       canvas.removeEventListener('click', onClick);
+      canvas.removeEventListener('wheel', onWheel);
       for (const item of disposables) item.dispose();
       renderer.dispose();
       canvas.remove();
