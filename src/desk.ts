@@ -344,6 +344,15 @@ setInterval(loadChat, 10000);
 
 const NAME_KEY = 'radio-thanh-name';
 try { chatName.value = localStorage.getItem(NAME_KEY) ?? ''; } catch { /* storage blocked */ }
+// first a name, then the message
+const nameFirst = () => { chatText.disabled = chatSend.disabled = !chatName.value.trim(); };
+nameFirst();
+chatName.addEventListener('input', nameFirst);
+chatName.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  chatText.focus();
+});
 chatForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   chatSend.disabled = true;
@@ -363,7 +372,7 @@ chatForm.addEventListener('submit', async (e) => {
       try { localStorage.setItem(NAME_KEY, chatName.value); } catch { /* storage blocked */ }
     } else chatStatus.textContent = data.error ?? 'chat is offline';
   } catch { chatStatus.textContent = 'not sent, try again'; }
-  chatSend.disabled = false;
+  nameFirst();
 });
 
 let lastAnnounced = '';
