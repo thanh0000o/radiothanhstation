@@ -365,12 +365,6 @@ chatForm.addEventListener('submit', async (e) => {
   } catch { chatStatus.textContent = 'not sent, try again'; }
   chatSend.disabled = false;
 });
-$('chat-smileys').addEventListener('click', (e) => {
-  const smiley = (e.target as HTMLElement).closest('button')?.textContent;
-  if (!smiley || chatText.value.length + smiley.length + 1 > chatText.maxLength) return;
-  chatText.value = `${chatText.value.trimEnd()} ${smiley}`.trimStart();
-  chatText.focus();
-});
 
 let lastAnnounced = '';
 const announce = (name: string) => {
