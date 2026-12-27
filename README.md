@@ -1,79 +1,77 @@
+<div align="center">
+
+![status](https://img.shields.io/badge/status-coming_soon-2fb600?labelColor=000000)
+![built with](https://img.shields.io/badge/built_with-three.js-2fb600?labelColor=000000)
+![from Brussels](https://img.shields.io/badge/from-Brussels-2fb600?labelColor=000000)
+
+  <a href="README.md"><img src="https://img.shields.io/badge/READ_IN_ENGLISH-2fb600?style=for-the-badge" alt="Read in English"></a>
+  <a href="docs/README.nl.md"><img src="https://img.shields.io/badge/LEES_IN_HET_NEDERLANDS-1d3d14?style=for-the-badge" alt="Lees in het Nederlands"></a>
+
 # radio thanh
 
-A 3D hi-fi you can play in the browser: turntable, tuner, amplifier, graphic equalizer, double cassette deck, CD player and two speakers, seen through a fisheye lens with neon displays and old-monitor scan lines.
+An online radio from Brussels, played on the stereo my dad gave me, rebuilt in 3D.
 
-Every button works. The record spins and the tonearm follows the track, the equalizer presets change the sound, the woofers move with the bass, and the lid, cassette doors and CD tray open.
+**[thanhlambeets.com](https://thanhlambeets.com)**
 
-## Coming soon on the public site
+<img src="docs/images/radio.jpg" width="900" alt="The full radio: a 3D stereo with two speakers, and small windows for the chat, the listeners and the controls">
 
-With `VITE_COMING_SOON=1` (set in Vercel for Production only) the page shows COMING SOON on every display on the stereo and in the ticker, opens only the chat and an ANNOUNCEMENT.TXT note that points to the portfolio, and the radio can't be tuned in. Preview deployments, like the test branch, don't have the variable and show the full radio. At launch, delete the variable in Vercel and redeploy.
+</div>
 
-## How the radio works now
+> [!NOTE]
+> The radio isn't on air yet. It started as a solo project and is now a collaboration with Linky, so a new name is coming. Until then it's called radio thanh.
 
-The front page is a radio: there's no pause and no skipping, only TUNE IN, MUTE and the volume.
-Without a streaming server, the playlist in `public/music` loops forever on a shared clock (`RADIO_EPOCH` in `src/tracks.ts`).
-Every visitor works out from that clock which song is on and how far in it is, so everyone who tunes in hears the same song at the same second. If someone's connection lags, the page catches up by itself every 10 seconds.
+## What it is
 
-### Adding music
+- **A stereo that works.** Turntable, tuner, amplifier, equalizer, double cassette deck, CD player and two speakers. Drag to look around, scroll to zoom in, and press any button you like.
+- **A radio.** You tune in, mute or change the volume. The music keeps going without you.
+- **A place to say hi.** Type a name and a message in the chat and everyone sees it. You don't need an account.
 
-1. Put the audio files in `public/music`. They play in alphabetical order, so start the names with `01-`, `02-` and so on.
-2. Run `npm run playlist`. It reads the title, artist and exact length of every file and writes `src/playlist.json`.
-3. Commit and push.
+## The idea
 
-Use files you have the rights to. Spotify can't be used as a source: its terms don't allow rebroadcasting and its API doesn't give out audio.
+**Everyone hears the same song.** There's no pause and no skipping. Whoever tunes in lands in the middle of the same song, at the same second as everyone else. You listen together, even when you don't know who else is there.
 
-### Listener counter
+**The stereo is real.** It's a Sony LBT-D305 my dad gave me. I rebuilt it in 3D, with a lid that opens, a record that spins and buttons that do what they say.
 
-`api/listeners.ts` is a small Vercel function. Tuned-in visitors send a heartbeat every 25 seconds and the count is everyone heard from in the last minute. It needs a database connected to the project in Vercel (Storage): a Neon Postgres database (it makes its own table, `radiothanh_listeners`) or an Upstash Redis database. Until then the page shows `--`.
+**It feels like an old computer.** The windows are called CHAT.EXE and ANNOUNCEMENT.TXT, the letters are made of pixels and the screen has scan lines.
 
-### Chat
+**We make it together.** Linky and I are still brainstorming, so the name and a lot more can change.
 
-`api/chat.ts` keeps the last 500 messages in the Upstash Redis database and shows the newest 50. Names are at most 20 characters, messages 200, and everyone can post once every 5 seconds. The test links use their own chat (`radiothanh:chat:test`), so test messages never show up on the live site.
-To remove a message, open the database in Vercel (Storage), find the list `radiothanh:chat` and delete the line. `npm test` checks the chat.
+## Where we are
 
-### The stereo behind a pin
+*Last updated: 27 December 2026*
 
-`/station` still shows only the stereo behind a pin (`src/gate.ts`), read from the `VITE_RADIO_PIN` environment variable at build time.
+Works:
 
-## Going live with AzuraCast
+- [x] The 3D stereo, with every button, the equalizer and zooming with the mouse wheel
+- [x] A playlist that plays at the same second for everyone
+- [x] The chat, the listener counter and the weather in Brussels
+- [x] The coming soon version, live on [thanhlambeets.com](https://thanhlambeets.com)
 
-When AzuraCast is ready, the page switches from the shared-clock playlist to the real stream.
+Still to do:
 
-To go live:
+- [ ] Choose the new name and change it everywhere on the site
+- [ ] The real playlist. The songs in there now are test tapes
+- [ ] A streaming server, so we can also broadcast live. The site is prepared for it, but it hasn't been tried with a real server
+- [ ] Open the full radio to everyone
 
-1. Install AzuraCast on a server with HTTPS and create a station (for example `radiothanh`).
-2. In Vercel, under Settings, Environment Variables, add `VITE_AZURACAST_URL` (the server address, like `https://radio.thanhlambeets.com`) and `VITE_AZURACAST_STATION` (the station's short name).
-3. Redeploy.
+<div align="center">
+<img src="docs/images/coming-soon.jpg" width="700" alt="The coming soon version: the displays say coming soon, with only the announcement and the chat open">
 
-The page then reads `/api/nowplaying/<station>` every 15 seconds and plays the station stream. What changes in live mode:
+<sub>What visitors see today</sub>
+</div>
 
-- LISTENERS.EXE, the tray and the ticker show the real listener count, with an ON AIR lamp when a DJ is live and NON-STOP when AutoDJ plays.
-- CONTROLS.EXE shows the cover, elapsed time and the next song. Previous and next are switched off because everyone hears the same thing.
-- RECENTLY_PLAYED.LOG shows the station's history with covers, the same for every visitor.
-- The playlist window disappears, and the chat bot announces each new song.
+## Good to know
 
-The stereo's equalizer and meters read the sound with Web Audio, so the stream must be served with an `Access-Control-Allow-Origin` header. AzuraCast's `/listen/` addresses normally do this; check it if the stereo stays silent.
+- You can't zoom in on a phone yet.
+- While the stereo loads, the page can stutter for about two seconds.
+- There's no button to delete a chat message yet. The guide explains how to do it in the database.
 
-The chat has its own small backend (see below); AzuraCast doesn't include one.
+## How does it work?
 
-## Run it
+The [guide](docs/GUIDE.md) explains how to add music, how the chat and the counter work, how to run the site on your own computer and what happens at launch.
 
-```
-npm install
-npm run dev
-```
+---
 
-Then open the address it prints. `npm run build` makes the static site in `dist/`, which Vercel or any static host can serve.
+<sub>Not connected to Sony. LBT-D305 is the model of the stereo this one is based on.</sub>
 
-## Where things live
-
-- `src/radio-stereo/layout.ts`: sizes of every unit, every button and what it does
-- `src/radio-stereo/atlas.ts`: the printed front panels
-- `src/radio-stereo/displays.ts`: the live neon displays
-- `src/radio-stereo/speakers.ts`: the two speakers
-- `src/radio-stereo/post.ts`: the fisheye lens, glow, scan lines and colour
-- `src/radio-stereo/scene.ts`: lights, camera, clicks and animation
-- `src/radio-stereo/controller.ts`: playback, volume and the equalizer
-- `src/tracks.ts` and `public/music/`: the playlist
-
-Built with [three.js](https://threejs.org) and Vite.
+Made by [thanh0000o](https://github.com/thanh0000o) and Linky. More of my work: [thanhlambeetstwee.com](https://thanhlambeetstwee.com)
