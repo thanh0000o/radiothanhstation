@@ -2,9 +2,12 @@
 
 How the site works and how to change things. For what radio thanh is and where it stands, see the [front page](../README.md).
 
+> [!IMPORTANT]
+> The full radio in this guide (TUNE IN, the playlist and the listener windows) is a first version we're not continuing with. It's kept under the label [`eerste-volledige-radio`](https://github.com/thanh0000o/radiothanhstation/tree/eerste-volledige-radio). It's also still in the code: deleting `VITE_COMING_SOON` in Vercel would put it live.
+
 ## Coming soon on the public site
 
-With `VITE_COMING_SOON=1` (set in Vercel for Production and for the test branch `coming-soon-test`) the page shows COMING SOON on every display on the stereo and in the ticker, opens only the chat and an ANNOUNCEMENT.TXT note that points to the portfolio, and the radio can't be tuned in. Other preview deployments don't have the variable and show the full radio. At launch, delete the variable in Vercel and redeploy.
+With `VITE_COMING_SOON=1` (set in Vercel for Production and for the test branch `coming-soon-test`) the page shows COMING SOON on every display on the stereo and in the ticker, opens only the chat and an ANNOUNCEMENT.TXT note that points to the portfolio, and the radio can't be tuned in. Other preview deployments don't have the variable and show the full radio. Deleting the variable in Vercel and redeploying opens the full radio.
 
 ## How the radio works now
 
